@@ -1,0 +1,66 @@
+# Baut die Bibliothek und führt alle Tests aus.
+name: Build
+
+on:
+  # Nur main: Branches mit offenem PR (z. B. von Dependabot) baut bereits pull_request,
+  # sonst liefe der Build doppelt.
+  push:
+    branches: [main]
+  pull_request:
+  # Vom Release-Workflow aufgerufen, damit ein Release nur mit grünem Build entsteht.
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    # checks: write für den Testbericht im PR (action-junit-report). Ruft release.yml diesen Workflow auf,
+    # muss es dort dieselben Rechte geben.
+    permissions:
+      contents: read
+      checks: write
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Jede Action per Commit-SHA mit Versionskommentar, nie per Tag: Ein Tag lässt sich nachträglich umhängen.
+      # Dependabot hebt SHA und Kommentar gemeinsam an.
+      - name: Actions per Commit-SHA
+        run: |
+          falsch=$(grep -rnE '^\s*-?\s*uses:' .github | grep -vE 'uses: \./' \
+            | grep -vE 'uses: [^@ ]+@[0-9a-f]{40} # v[0-9]+(\.[0-9]+)*$' || true)
+          if [ -n "$falsch" ]; then
+            echo "::error::Actions nicht per Commit-SHA mit Versionskommentar eingebunden (@<sha> # v1.2.3):"
+            echo "$falsch"
+            exit 1
+          fi
+
+      - name: JDK 25 einrichten
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      # Cache für Gradle; prüft außerdem, dass gradle-wrapper.jar ein offizielles Release ist.
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Build und Tests
+        run: ./gradlew build
+
+      # Anzahl der Tests und Fehlschläge im PR (Check) und im Job-Summary, auch bei grünem Build.
+      - uses: mikepenz/action-junit-report@a16be3a69023e9bd7e748ede768b3282ea7b30ce # v6.7.1
+        if: ${{ !cancelled() }}
+        with:
+          report_paths: build/test-results/**/TEST-*.xml
+          check_name: Ergebnisse Tests
+          job_summary: true
+
+      - name: Testberichte hochladen
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: testberichte
+          path: build/reports/tests/
+          retention-days: 14
