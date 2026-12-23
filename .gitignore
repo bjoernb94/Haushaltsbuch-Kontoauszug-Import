@@ -1,0 +1,16 @@
+.gradle/
+build/
+.kotlin/
+local.properties
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+
+### VS Code ###
+.vscode/
+
+### Python ###
+__pycache__/

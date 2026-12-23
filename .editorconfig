@@ -1,0 +1,39 @@
+# Formatierungsregeln für alle Editoren und Claude; IntelliJ liest auch die ij_*-Einträge. Wie im Backend: Tabs in
+# Kotlin und Java, keine Stern-Importe, Fortsetzungszeilen zwei Tabs.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 2
+max_line_length = 120
+
+[{*.kt,*.kts,*.java}]
+indent_style = tab
+indent_size = 4
+tab_width = 4
+ij_continuation_indent_size = 8
+ij_kotlin_name_count_to_use_star_import = 999
+ij_kotlin_name_count_to_use_star_import_for_members = 999
+ij_kotlin_packages_to_use_import_on_demand = unset
+ij_java_class_count_to_use_import_on_demand = 999
+ij_java_names_count_to_use_import_on_demand = 999
+ij_kotlin_else_on_new_line = true
+ij_kotlin_catch_on_new_line = true
+ij_kotlin_finally_on_new_line = true
+ij_java_else_on_new_line = true
+ij_java_catch_on_new_line = true
+ij_java_finally_on_new_line = true
+
+[*.py]
+indent_size = 4
+
+# Gradle Wrapper: Zeilenenden wie geliefert (.gitattributes).
+[*.bat]
+end_of_line = crlf
+
+[*.md]
+ij_formatter_enabled = false

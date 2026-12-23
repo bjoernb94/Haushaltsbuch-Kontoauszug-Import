@@ -1,0 +1,30 @@
+package de.bochmann.haushaltsbuch.kontoauszug
+
+/** Leser für Tests: erkennt Dateien, die mit [kennung] beginnen, und liefert [ergebnis] oder wirft [fehler]. */
+internal class TestLeser(
+	override val bank: Bank,
+	override val format: Dateiformat,
+	private val kennung: String = "",
+	private val fehler: Exception? = null,
+) : Leser {
+
+	override fun erkennt(inhalt: ByteArray): Boolean = inhalt.decodeToString().startsWith(kennung)
+
+	override fun lesen(inhalt: ByteArray): Kontoauszug {
+		fehler?.let { throw it }
+		return ergebnis(bank, format)
+	}
+
+	companion object {
+		fun ergebnis(bank: Bank, format: Dateiformat): Kontoauszug = Kontoauszug(
+			bank = bank,
+			format = format,
+			iban = null,
+			waehrung = "EUR",
+			zeitraum = null,
+			anfangssaldo = null,
+			endsaldo = null,
+			buchungen = emptyList(),
+		)
+	}
+}

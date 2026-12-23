@@ -1,0 +1,120 @@
+name: Release
+
+# Ein Tag v<Version> auf main veröffentlicht die Bibliothek auf Maven Central und legt das GitHub Release an, aber
+# nur mit grünem Build und wenn der Milestone mit genau diesem Namen keine offenen Issues mehr hat; danach wird er
+# geschlossen. Vor 1.0 ist jedes Release eine Vorabversion. Ablauf und Secrets: README „Veröffentlichen“.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    name: Tag, Version und Milestone
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: read
+    outputs:
+      version: ${{ steps.pruefen.outputs.version }}
+      milestone: ${{ steps.milestone.outputs.nummer }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: pruefen
+        run: |
+          version=$(sed -n 's/^version=//p' gradle.properties)
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Der Tag $GITHUB_REF_NAME passt nicht zur Version $version in gradle.properties."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - id: milestone
+        name: Milestone prüfen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          milestone=$(gh api "repos/$GITHUB_REPOSITORY/milestones?state=all&per_page=100" \
+            --jq '.[] | select(.title == env.GITHUB_REF_NAME) | "\(.number) \(.state)"')
+          if [ -z "$milestone" ]; then
+            echo "::error::Es gibt keinen Milestone $GITHUB_REF_NAME."
+            exit 1
+          fi
+          read -r nummer zustand <<< "$milestone"
+          if [ "$zustand" != open ]; then
+            echo "::error::Der Milestone $GITHUB_REF_NAME ist schon geschlossen."
+            exit 1
+          fi
+          offen=$(gh issue list --repo "$GITHUB_REPOSITORY" --milestone "$GITHUB_REF_NAME" --state open \
+            --limit 100 --json number,title --jq '.[] | "#\(.number) \(.title)"')
+          if [ -n "$offen" ]; then
+            echo "::error::Im Milestone $GITHUB_REF_NAME sind noch Issues offen:"
+            echo "$offen"
+            exit 1
+          fi
+          echo "nummer=$nummer" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build und Tests
+    needs: version
+    # Rechte, die build.yml für den Testbericht braucht; ein aufgerufener Workflow bekommt nicht mehr als hier.
+    permissions:
+      contents: read
+      checks: write
+    uses: ./.github/workflows/build.yml
+
+  veroeffentlichen:
+    name: Maven Central und Release
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      issues: write
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      MILESTONE: ${{ needs.version.outputs.milestone }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      # Ohne Schlüssel baut Gradle unsigniert, und Maven Central lehnt erst nach dem Hochladen ab.
+      - name: Secrets vorhanden
+        env:
+          MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: |
+          for name in MAVEN_CENTRAL_USERNAME MAVEN_CENTRAL_PASSWORD SIGNING_KEY SIGNING_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Das Secret $name fehlt (README „Veröffentlichen“)."
+              exit 1
+            fi
+          done
+      # Veröffentlicht und gibt sofort frei (automaticRelease in build.gradle.kts). Eine Version auf Maven Central
+      # lässt sich nicht mehr löschen oder ersetzen.
+      - name: Auf Maven Central veröffentlichen
+        env:
+          ORG_GRADLE_PROJECT_mavenCentralUsername: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          ORG_GRADLE_PROJECT_mavenCentralPassword: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          ORG_GRADLE_PROJECT_signingInMemoryKey: ${{ secrets.SIGNING_KEY }}
+          ORG_GRADLE_PROJECT_signingInMemoryKeyPassword: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: ./gradlew publishAndReleaseToMavenCentral --no-configuration-cache
+      - name: Release anlegen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          vorab=()
+          if [ "${VERSION%%.*}" = 0 ]; then vorab=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes "${vorab[@]}" \
+            --notes "Maven: \`io.github.bjoernb94:haushaltsbuch-kontoauszug-import-jvm:$VERSION\`"
+      - name: Milestone schließen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method PATCH "repos/$GITHUB_REPOSITORY/milestones/$MILESTONE" -f state=closed --silent

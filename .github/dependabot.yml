@@ -1,0 +1,35 @@
+# Automatische Aktualisierung der Abhängigkeiten. Dependabot öffnet dafür Pull Requests,
+# die der Build-Workflow (.github/workflows/build.yml) prüft.
+version: 2
+updates:
+  # Gradle: Kotlin, Plugins und Bibliotheken aus gradle/libs.versions.toml, dazu der Gradle Wrapper.
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Berlin
+    open-pull-requests-limit: 10
+    commit-message:
+      prefix: "deps"
+    groups:
+      # Alle kleineren Updates in einem PR statt vieler einzelner.
+      sonstige:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+
+  # GitHub Actions in .github/workflows, per Commit-SHA eingebunden; Dependabot hebt SHA und Versionskommentar an.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: "ci"
+    groups:
+      actions:
+        patterns:
+          - "*"
