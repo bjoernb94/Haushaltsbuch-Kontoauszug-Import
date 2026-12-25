@@ -11,6 +11,9 @@ package de.bochmann.haushaltsbuch.kontoauszug
  * @property iban IBAN ohne Leerzeichen, in Großbuchstaben.
  * @property waehrung Währung als ISO-4217-Code, etwa `EUR`.
  * @property zeitraum Zeitraum des Auszugs; `null`, wenn die Datei keinen nennt und keine Buchung enthält.
+ * @property anfangssaldo Saldo vor der ersten Buchung, wie in der Datei. Nennt sie nur den Saldo je Buchung, der der
+ *   ältesten Buchung minus deren Betrag, exakt.
+ * @property endsaldo Saldo nach der letzten Buchung, wie in der Datei.
  * @property buchungen Buchungen nach Buchungsdatum aufsteigend; an einem Tag in der Reihenfolge, in der die Bank sie
  *   gebucht hat. Vorgemerkte Umsätze fehlen.
  */
@@ -32,6 +35,8 @@ public data class Kontoauszug(
  * @property betrag Positiv für Einnahmen, negativ für Ausgaben.
  * @property name Name der Gegenseite (Empfänger oder Auftraggeber), wenn die Datei einen nennt.
  * @property verwendungszweck Verwendungszweck, mehrzeilige zu einer Zeile verbunden.
+ *
+ * In [name] und [verwendungszweck] werden Steuerzeichen und Leerraum zu einem Leerzeichen, leer wird `null`.
  */
 public data class Buchung(
 	val buchungsdatum: Datum,

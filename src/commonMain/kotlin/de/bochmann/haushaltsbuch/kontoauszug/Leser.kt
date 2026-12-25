@@ -21,7 +21,7 @@ internal interface Leser {
 
 /** Alle Leser. Die Reihenfolge zählt, wenn zwei Leser dieselbe Datei erkennen: Es liest der erste. */
 internal object Leserverzeichnis {
-	val ALLE: List<Leser> = emptyList()
+	val ALLE: List<Leser> = listOf(IngCsvLeser)
 }
 
 /** Eine Datei lässt sich nicht lesen. Die Meldung enthält keine Inhalte der Datei. */

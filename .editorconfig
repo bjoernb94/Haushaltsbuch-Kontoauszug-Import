@@ -37,3 +37,7 @@ end_of_line = crlf
 
 [*.md]
 ij_formatter_enabled = false
+
+# Testdateien wie von der Bank: ISO-8859-1, nicht in UTF-8 umwandeln (.gitattributes).
+[src/jvmTest/resources/**.csv]
+charset = latin1

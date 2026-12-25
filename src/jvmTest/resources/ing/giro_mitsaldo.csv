@@ -1,0 +1,22 @@
+Umsatzanzeige;Datei erstellt am: 25.12.2026 16:47
+
+IBAN;DE02 5001 0517 0137 0750 30
+Kontoname;Girokonto
+Bank;ING
+Kunde;Erika Mustermann
+Zeitraum;01.11.2026 - 30.11.2026
+Saldo;2.000,00;EUR
+
+Sortierung;Datum absteigend
+
+In der CSV-Datei finden Sie alle bereits gebuchten Umsätze. Die vorgemerkten Umsätze werden nicht aufgenommen, auch wenn sie in Ihrem Internetbanking angezeigt werden.
+
+Buchung;Wertstellungsdatum;Auftraggeber/Empfänger;Buchungstext;Verwendungszweck;Referenz;Saldo;Währung;Betrag;Währung
+28.11.2026;28.11.2026;Musterbank Depot;Wertpapierkauf;Sparplan ETF Depot 0000000001;;1.791,36;EUR;-100,00;EUR
+20.11.2026;20.11.2026;Jörg Müller;Echtzeitüberweisung;Danke fürs Auslegen;;1.891,36;EUR;25,00;EUR
+15.11.2026;15.11.2026;Erika Mustermann;Dauerauftrag / Terminueberweisung;Sparen;;1.866,36;EUR;-500,00;EUR
+15.11.2026;14.11.2026;Muster AG;Gehalt/Rente;Gehalt November 2026;;2.366,36;EUR;3.456,78;EUR
+05.11.2026;05.11.2026;;Abschluss;Sollzinsen;;-1.090,42;EUR;-1,23;EUR
+05.11.2026;05.11.2026;PayPal Europe S.a.r.l. et Cie S.C.A;Lastschrift;1000000000001/PP.1234.PP/. Musterl aden GmbH, Ihr Einkauf bei Musterladen GmbH;1000000000001;-1.089,19;EUR;-1.249,99;EUR
+02.11.2026;31.10.2026;VISA BAECKEREI SCHOENBROT;Lastschrift;NR XXXX 1234 MUSTERSTADT DE KAUFUMSATZ 31.10 4.20 123456 ARN00000000000000000000000 Apple Pay;;160,80;EUR;-4,20;EUR
+02.11.2026;02.11.2026;Stadtwerke Musterstadt GmbH;Lastschrift;Abschlag Strom Vertrag 4711;;165,00;EUR;-85,00;EUR

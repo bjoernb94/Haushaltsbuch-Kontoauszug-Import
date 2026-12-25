@@ -43,8 +43,10 @@ class BankkatalogTest {
 	}
 
 	@Test
-	fun nochKeineFormateLesbar() {
-		Bank.entries.forEach { assertTrue(Bankkatalog.lesbareFormate(it).isEmpty(), it.name) }
+	fun lesbareFormate() {
+		assertEquals(listOf(Dateiformat.CSV), Bankkatalog.lesbareFormate(Bank.ING))
+		assertEquals(emptyList(), Bankkatalog.lesbareFormate(Bank.DEUTSCHE_BANK))
+		assertEquals(emptyList(), Bankkatalog.lesbareFormate(Bank.FNZ))
 	}
 
 	@Test

@@ -1,0 +1,19 @@
+Umsatzanzeige;Datei erstellt am: 25.12.2026 17:59
+
+IBAN;DE94 5001 0517 5550 0012 34
+Kontoname;Tagesgeldkonto
+Bank;ING
+Kunde;Erika Mustermann
+Zeitraum;25.12.2025 - 25.12.2026
+Saldo;10.818,01;EUR
+
+Sortierung;Datum absteigend
+
+In der CSV-Datei finden Sie alle bereits gebuchten Umsätze. Die vorgemerkten Umsätze werden nicht aufgenommen, auch wenn sie in Ihrem Internetbanking angezeigt werden.
+
+Buchung;Wertstellungsdatum;Auftraggeber/Empfänger;Buchungstext;Verwendungszweck;Referenz;Saldo;Währung;Betrag;Währung
+30.11.2026;30.11.2026;Erika Mustermann;Gutschrift;;;9.768,01;EUR;250,00;EUR
+30.06.2026;30.06.2026;;Abschluss;;;9.518,01;EUR;5,67;EUR
+01.06.2026;01.06.2026;Erika Mustermann;Überweisung;Umbuchung;;9.512,34;EUR;-1.000,00;EUR
+15.01.2026;15.01.2026;Erika Mustermann;Gutschrift Echtzeitüberweisung;;;10.512,34;EUR;500,00;EUR
+30.12.2025;31.12.2025;;Abschluss;;;10.012,34;EUR;12,34;EUR
