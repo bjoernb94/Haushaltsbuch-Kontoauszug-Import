@@ -1,5 +1,7 @@
-package de.bochmann.haushaltsbuch.kontoauszug
+package de.bochmann.haushaltsbuch.kontoauszug.lesen
 
+import de.bochmann.haushaltsbuch.kontoauszug.Betrag
+import de.bochmann.haushaltsbuch.kontoauszug.Dateiformat
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull

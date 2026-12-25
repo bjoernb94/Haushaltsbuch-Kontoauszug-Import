@@ -1,4 +1,4 @@
-package de.bochmann.haushaltsbuch.kontoauszug
+package de.bochmann.haushaltsbuch.kontoauszug.lesen
 
 /** Text aus Dateien: Zeichensatz erkennen und Felder bereinigen. */
 internal object Text {

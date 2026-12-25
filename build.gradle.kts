@@ -22,6 +22,10 @@ kotlin {
 	}
 
 	sourceSets {
+		// Nur auf der JVM: Text aus PDFs auslesen (Apache-2.0). Der gemeinsame Code liest danach den Text.
+		jvmMain.dependencies {
+			implementation(libs.pdfbox)
+		}
 		commonTest.dependencies {
 			implementation(kotlin("test"))
 		}

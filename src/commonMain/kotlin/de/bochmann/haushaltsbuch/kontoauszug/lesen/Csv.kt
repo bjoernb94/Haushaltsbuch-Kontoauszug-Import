@@ -1,4 +1,6 @@
-package de.bochmann.haushaltsbuch.kontoauszug
+package de.bochmann.haushaltsbuch.kontoauszug.lesen
+
+import de.bochmann.haushaltsbuch.kontoauszug.Grund
 
 /** Zerlegt CSV in Zeilen und Felder. */
 internal object Csv {

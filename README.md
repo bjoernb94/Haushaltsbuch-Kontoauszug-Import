@@ -79,7 +79,7 @@ für die es einen Leser gibt; leer heißt, die Auszüge dieser Bank sind noch ni
 
 | Bank (`Bank`) | Anzeigename | Bankleitzahlen | Lesbare Formate |
 |---|---|---|---|
-| `ING` | ING | ING-DiBa | CSV |
+| `ING` | ING | ING-DiBa | CSV, PDF |
 | `DEUTSCHE_BANK` | Deutsche Bank | „Deutsche Bank“, ohne Postbank und Deutsche Bank Europe | – |
 | `FNZ` | FNZ Bank | FNZ Bank | – |
 
@@ -101,6 +101,27 @@ abwählbar). Anonymisierte Beispiele liegen in `src/jvmTest/resources/ing`.
 - Die ING sortiert nach Datum absteigend, der Leser dreht das um. So bleibt die Reihenfolge eines Tages erhalten.
 - Den Verwendungszweck verbindet die ING aus Stücken von meist 35 Zeichen mit einem Leerzeichen, auch mitten im Wort
   („Musterl aden“). Es bleibt stehen, weil es sich nicht sicher von einem echten Leerzeichen unterscheiden lässt.
+
+**PDF** gibt es in zwei Arten. Der Leser erkennt sie am Inhalt. Spalten und Kopf findet er über die Lage der Texte;
+gedrehter Text am Rand zählt nicht. Anonymisierte Nachbauten beider Arten stehen in `IngPdfVorlagen` (`commonTest`),
+die Tests machen daraus mit PDFBox echte PDFs.
+
+- **Umsatzanzeige** aus dem Internetbanking, für Girokonto und Tagesgeld, mit und ohne Saldo. Inhalt, Salden,
+  Zeitraum und Sortierung wie bei der CSV. Je Buchung stehen in der ersten Zeile Buchungsdatum, Name, Saldo und
+  Betrag (`-3,33 €`), in der zweiten Wertstellung und Buchungstext, danach der Verwendungszweck. Die Spalte „Notiz“
+  lässt sich nicht vom Verwendungszweck unterscheiden und hängt an ihm. Die Zahl der `Transaktionen` im Kopf muss
+  zu den gelesenen Buchungen passen.
+- **Kontoauszug** aus der Postbox, monatlich fürs Girokonto. Anfangs- und Endsaldo sind `Alter Saldo` und `Neuer
+  Saldo`, der Zeitraum ist der Monat aus dem Titel („Kontoauszug November 2026“); ohne Monat reicht er von der ersten
+  bis zur letzten Buchung. Der Buchungstext ist fett und steht vor dem Namen, er wird nicht gelesen. Die Zeilen
+  `Mandat:` und `Referenz:` gehören nicht zum Verwendungszweck, wie in der CSV. Name und Verwendungszweck
+  stimmen mit der CSV überein, mit denselben Leerzeichen.
+- In der Umsatzanzeige als PDF hängt die ING die Stücke von Name und Verwendungszweck ohne Leerzeichen aneinander,
+  auch wo eines war: aus „HANNOVER DE KAUFUMSATZ 21.12“ in der CSV wird „HANNOVER DEKAUFUMSATZ21.12“. In der PDF
+  steht jede Zeile als ein Text ohne Lücken, die Grenzen der Stücke lassen sich nicht wiederfinden. Der Text bleibt,
+  wie er dasteht. Derselbe Umsatz unterscheidet sich zwischen CSV, Kontoauszug und Umsatzanzeige als PDF also nur
+  im Leerraum; wer vergleicht, etwa bei Dubletten, lässt den Leerraum weg.
+- Eine PDF mit Passwort ergibt `PASSWORT`, bevor feststeht, von welcher Bank sie ist.
 
 ### Bankleitzahlen aktualisieren
 
@@ -126,8 +147,13 @@ Bank kommt dort und in `Bank.kt` dazu.
 - `src/jvmTest/java` ruft die Schnittstelle aus Java auf, so wie das Backend.
 - Die Bibliothek sieht Kontodaten. Darum kommen weder in Logs noch in Meldungen von Exceptions Inhalte einer Datei,
   also keine IBAN, keine Namen, keine Beträge und keine Verwendungszwecke. Testdateien sind anonymisiert.
+- Pakete: Die öffentliche Schnittstelle liegt in `de.bochmann.haushaltsbuch.kontoauszug` und zieht nicht um. Was
+  alle Leser brauchen (`Leser`, `Datei`, Formaterkennung, CSV, Text aus PDFs), liegt in `….lesen`, die Leser einer
+  Bank in einem eigenen Paket, etwa `….ing`. `internal` gilt im ganzen Modul, die Pakete ordnen nur.
 - Ein neuer Leser implementiert `Leser` und kommt in `Leserverzeichnis.ALLE`. Damit steht sein Format auch im
   Bankkatalog. Die Tabelle unter „Banken“ wird angepasst.
+- PDFs liest auf der JVM Apache PDFBox (`pdfAuslesen` in `src/jvmMain`) als Textstücke mit Lage, Schriftgröße und
+  ob fett. Die Leser selbst sind gemeinsamer Code; ihre Tests geben den Text über `PdfVorlage` vor.
 
 Git wie im Backend: Branch `feature|fix|docs|chore/<issue>-<kurzname>` von `main`, PR mit `Closes #<n>` und dem Label
 des Präfixes (danach gruppieren sich die Release Notes), Merge nur mit grünem Build.

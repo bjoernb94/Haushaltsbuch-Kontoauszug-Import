@@ -1,5 +1,9 @@
 package de.bochmann.haushaltsbuch.kontoauszug
 
+import de.bochmann.haushaltsbuch.kontoauszug.lesen.Datei
+import de.bochmann.haushaltsbuch.kontoauszug.lesen.Formaterkennung
+import de.bochmann.haushaltsbuch.kontoauszug.lesen.Leser
+import de.bochmann.haushaltsbuch.kontoauszug.lesen.NichtLesbarException
 import kotlin.jvm.JvmStatic
 
 /** Liest eine Datei mit Kontoauszügen. */
@@ -16,12 +20,15 @@ public object Kontoauszugleser {
 	@Suppress("UNUSED_PARAMETER")
 	public fun lesen(dateiname: String, inhalt: ByteArray): Leseergebnis = lesen(inhalt, Leserverzeichnis.ALLE)
 
-	internal fun lesen(inhalt: ByteArray, leser: List<Leser>): Leseergebnis {
-		val format = Formaterkennung.erkennen(inhalt) ?: return Leseergebnis.NichtGelesen(Grund.UNBEKANNTES_FORMAT)
+	internal fun lesen(inhalt: ByteArray, leser: List<Leser>): Leseergebnis = lesen(Datei(inhalt), leser)
+
+	internal fun lesen(datei: Datei, leser: List<Leser>): Leseergebnis {
+		val format = Formaterkennung.erkennen(datei.inhalt) ?: return Leseergebnis.NichtGelesen(Grund.UNBEKANNTES_FORMAT)
 		return try {
-			val passender = leser.firstOrNull { it.format == format && it.erkennt(inhalt) }
+			// Schon das Erkennen liest eine PDF aus; braucht sie ein Passwort, ist das der Grund.
+			val passender = leser.firstOrNull { it.format == format && it.erkennt(datei) }
 				?: return Leseergebnis.NichtGelesen(Grund.UNBEKANNTES_FORMAT)
-			Leseergebnis.Gelesen(passender.lesen(inhalt))
+			Leseergebnis.Gelesen(passender.lesen(datei))
 		}
 		catch (e: NichtLesbarException) {
 			Leseergebnis.NichtGelesen(e.grund)

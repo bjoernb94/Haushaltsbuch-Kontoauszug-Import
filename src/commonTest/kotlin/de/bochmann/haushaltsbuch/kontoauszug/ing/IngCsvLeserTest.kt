@@ -1,5 +1,15 @@
-package de.bochmann.haushaltsbuch.kontoauszug
+package de.bochmann.haushaltsbuch.kontoauszug.ing
 
+import de.bochmann.haushaltsbuch.kontoauszug.Bank
+import de.bochmann.haushaltsbuch.kontoauszug.Betrag
+import de.bochmann.haushaltsbuch.kontoauszug.Buchung
+import de.bochmann.haushaltsbuch.kontoauszug.Datum
+import de.bochmann.haushaltsbuch.kontoauszug.Grund
+import de.bochmann.haushaltsbuch.kontoauszug.Kontoauszug
+import de.bochmann.haushaltsbuch.kontoauszug.Kontoauszugleser
+import de.bochmann.haushaltsbuch.kontoauszug.Leseergebnis
+import de.bochmann.haushaltsbuch.kontoauszug.Zeitraum
+import de.bochmann.haushaltsbuch.kontoauszug.lesen.Datei
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -41,9 +51,9 @@ class IngCsvLeserTest {
 
 	@Test
 	fun erkenntDieUmsatzanzeige() {
-		assertTrue(IngCsvLeser.erkennt(datei()))
-		assertFalse(IngCsvLeser.erkennt(datei(kopf = kopf.replace("Bank;ING", "Bank;Andere Bank"))))
-		assertFalse(IngCsvLeser.erkennt("Buchungstag;Betrag\n01.11.2026;1,00\n".encodeToByteArray()))
+		assertTrue(IngCsvLeser.erkennt(Datei(datei())))
+		assertFalse(IngCsvLeser.erkennt(Datei(datei(kopf = kopf.replace("Bank;ING", "Bank;Andere Bank")))))
+		assertFalse(IngCsvLeser.erkennt(Datei("Buchungstag;Betrag\n01.11.2026;1,00\n".encodeToByteArray())))
 	}
 
 	@Test

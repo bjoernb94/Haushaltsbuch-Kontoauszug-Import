@@ -1,4 +1,16 @@
-package de.bochmann.haushaltsbuch.kontoauszug
+package de.bochmann.haushaltsbuch.kontoauszug.ing
+
+import de.bochmann.haushaltsbuch.kontoauszug.Bank
+import de.bochmann.haushaltsbuch.kontoauszug.Betrag
+import de.bochmann.haushaltsbuch.kontoauszug.Buchung
+import de.bochmann.haushaltsbuch.kontoauszug.Dateiformat
+import de.bochmann.haushaltsbuch.kontoauszug.Kontoauszug
+import de.bochmann.haushaltsbuch.kontoauszug.lesen.Csv
+import de.bochmann.haushaltsbuch.kontoauszug.lesen.Datei
+import de.bochmann.haushaltsbuch.kontoauszug.lesen.DeutschesFormat
+import de.bochmann.haushaltsbuch.kontoauszug.lesen.Leser
+import de.bochmann.haushaltsbuch.kontoauszug.lesen.Text
+import de.bochmann.haushaltsbuch.kontoauszug.lesen.nichtLesbar
 
 /**
  * Liest die Umsatzanzeige der ING als CSV, für Girokonto und Tagesgeld, mit und ohne Saldo.
@@ -7,12 +19,7 @@ package de.bochmann.haushaltsbuch.kontoauszug
  * Spaltenzeile ab `Buchung;` und je Buchung eine Zeile. Zeichensatz ISO-8859-1, Trennzeichen `;`.
  *
  * - Die Spalten werden über ihre Namen gefunden, nicht über ihre Position. Ohne Saldo fehlen `Saldo;Währung`.
- * - Der `Saldo` im Kopf ist der heutige Kontostand, nicht der am Ende des Zeitraums, und wird darum nicht gelesen.
- *   Anfangs- und Endsaldo kommen aus dem Saldo je Buchung: der Endsaldo ist der Saldo der neuesten Buchung, der
- *   Anfangssaldo der Saldo der ältesten Buchung minus deren Betrag. Das ist exakt, gerundet wird nichts.
- * - Der `Zeitraum` im Kopf ist der gewählte Zeitraum des Exports. Der Zeitraum des Kontoauszugs reicht von der ersten
- *   bis zur letzten Buchung (Spec KS-15).
- * - Die ING sortiert absteigend nach Datum. Umgedreht ergibt das die Reihenfolge, in der sie gebucht hat.
+ * - Salden, Zeitraum und Sortierung wie in [IngUmsatzanzeige].
  * - Den Verwendungszweck verbindet die ING aus Stücken von 35 Zeichen mit einem Leerzeichen, auch mitten im Wort.
  *   Das Leerzeichen bleibt, weil sich ein eingefügtes nicht sicher von einem echten unterscheiden lässt.
  */
@@ -33,7 +40,8 @@ internal object IngCsvLeser : Leser {
 
 	private val WAEHRUNG = Regex("[A-Z]{3}")
 
-	override fun erkennt(inhalt: ByteArray): Boolean {
+	override fun erkennt(datei: Datei): Boolean {
+		val inhalt = datei.inhalt
 		val zeilen = Text.dekodieren(inhalt.copyOf(minOf(inhalt.size, KOPF))).lineSequence()
 			.map { it.trimEnd('\r') }
 			.takeWhile { !it.startsWith("$SPALTE_BUCHUNG;") }
@@ -41,8 +49,8 @@ internal object IngCsvLeser : Leser {
 		return zeilen.firstOrNull()?.startsWith("Umsatzanzeige;") == true && "Bank;ING" in zeilen
 	}
 
-	override fun lesen(inhalt: ByteArray): Kontoauszug {
-		val zeilen = Csv.zerlegen(Text.dekodieren(inhalt))
+	override fun lesen(datei: Datei): Kontoauszug {
+		val zeilen = Csv.zerlegen(Text.dekodieren(datei.inhalt))
 		val spaltenzeile = zeilen.indexOfFirst { it.first() == SPALTE_BUCHUNG }
 		if (spaltenzeile < 0) nichtLesbar("Die Spaltenzeile fehlt.")
 		val kopf = zeilen.subList(0, spaltenzeile)
@@ -50,33 +58,19 @@ internal object IngCsvLeser : Leser {
 			.associate { it[0] to it.drop(1) }
 		val spalten = Spalten(zeilen[spaltenzeile])
 
-		val absteigend = when (kopf["Sortierung"]?.first()) {
-			"Datum absteigend" -> true
-			"Datum aufsteigend" -> false
-			else -> nichtLesbar("Die Sortierung fehlt oder ist unbekannt.")
-		}
+		val absteigend = IngUmsatzanzeige.absteigend(kopf["Sortierung"]?.first())
 
 		val gelesen = zeilen.withIndex()
 			.drop(spaltenzeile + 1)
 			.filterNot { (_, felder) -> felder.size == 1 && felder[0].isBlank() }
 			.map { (index, felder) -> spalten.zeile(felder, index + 1) }
-		val chronologisch = if (absteigend) gelesen.reversed() else gelesen
-		chronologisch.zipWithNext().forEach { (frueher, spaeter) ->
-			if (spaeter.buchung.buchungsdatum < frueher.buchung.buchungsdatum) {
-				nichtLesbar("Die Buchungen sind nicht nach Datum sortiert.")
-			}
-		}
 
-		return Kontoauszug(
-			bank = bank,
+		return IngUmsatzanzeige.kontoauszug(
 			format = format,
-			iban = kopf["IBAN"]?.first()?.filterNot { it.isWhitespace() }?.uppercase()?.ifEmpty { null },
-			waehrung = waehrung(kopf, chronologisch),
-			zeitraum = chronologisch.takeIf { it.isNotEmpty() }
-				?.let { Zeitraum(it.first().buchung.buchungsdatum, it.last().buchung.buchungsdatum) },
-			anfangssaldo = chronologisch.firstOrNull()?.let { erste -> erste.saldo?.minus(erste.buchung.betrag) },
-			endsaldo = chronologisch.lastOrNull()?.saldo,
-			buchungen = chronologisch.map { it.buchung },
+			iban = kopf["IBAN"]?.first(),
+			waehrung = waehrung(kopf, gelesen),
+			zeilen = gelesen.map { IngUmsatzanzeige.Zeile(it.buchung, it.saldo) },
+			absteigend = absteigend,
 		)
 	}
 
@@ -89,20 +83,6 @@ internal object IngCsvLeser : Leser {
 		if (!WAEHRUNG.matches(waehrung)) nichtLesbar("Die Währung ist kein ISO-4217-Code.")
 		return waehrung
 	}
-
-	/** Dieser Saldo minus [betrag], exakt; bei verschieden vielen Nachkommastellen mit den meisten. */
-	private fun Betrag.minus(betrag: Betrag): Betrag {
-		val stellen = maxOf(nachkommastellen, betrag.nachkommastellen)
-		return Betrag(skaliert(this, stellen) - skaliert(betrag, stellen), stellen)
-	}
-
-	private fun skaliert(betrag: Betrag, stellen: Int): Long {
-		var wert = betrag.kleinsteEinheit
-		repeat(stellen - betrag.nachkommastellen) { wert *= 10 }
-		return wert
-	}
-
-	private fun nichtLesbar(meldung: String): Nothing = throw NichtLesbarException(Grund.NICHT_LESBAR, meldung)
 
 	/** Eine Buchung mit dem Saldo danach (falls exportiert) und den Währungen ihrer Zeile. */
 	private class Zeile(val buchung: Buchung, val saldo: Betrag?, val waehrungen: List<String>)
