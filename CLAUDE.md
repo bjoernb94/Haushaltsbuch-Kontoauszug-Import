@@ -25,7 +25,8 @@ python3 scripts/bankleitzahlen.py <csv> "<Stand>" # Bankleitzahlen.kt neu erzeug
   passender Lizenz. Nur `src/jvmMain` darf JVM-Bibliotheken nutzen (PDFBox).
 - Keine Inhalte einer Datei in Logs oder Meldungen von Exceptions: keine IBAN, Namen, Beträge, Verwendungszwecke.
   Testdateien nur anonymisiert.
-- Die Bibliothek liest nur, sie rechnet und rundet nicht (Backend-ADR 0010 und 0043).
+- Die Bibliothek liest nur, sie rechnet und rundet nicht (Backend-ADR 0010 und 0043). Einzige Ausnahme: ein
+  Anfangssaldo aus dem Saldo je Buchung, exakt subtrahiert (README, ING).
 - Öffentliche Typen aus Java aufrufbar halten (`@JvmStatic` an Objekten), `src/jvmTest/java` prüft das.
 - `Bankleitzahlen.kt` ist erzeugt, nicht von Hand ändern.
 - Actions per Commit-SHA mit Versionskommentar (`@<sha> # v1.2.3`), der Build prüft das.

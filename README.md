@@ -51,7 +51,7 @@ switch (ergebnis) {
   | `iban` | ohne Leerzeichen, in Großbuchstaben |
   | `waehrung` | ISO-4217-Code, etwa `EUR`; gilt für alle Beträge des Auszugs |
   | `zeitraum` | `von` und `bis`, beide eingeschlossen |
-  | `anfangssaldo`, `endsaldo` | wie in der Datei, nicht nachgerechnet |
+  | `anfangssaldo`, `endsaldo` | wie in der Datei, nicht nachgerechnet; nennt die Datei nur den Saldo je Buchung, ergibt sich der Anfangssaldo exakt aus der ältesten Buchung (siehe ING) |
   | `buchungen` | nach Buchungsdatum aufsteigend, an einem Tag in der Reihenfolge der Bank |
 
 - **Buchung:**
@@ -62,6 +62,9 @@ switch (ergebnis) {
   | `betrag` | positiv für Einnahmen, negativ für Ausgaben |
   | `name` | Gegenseite (Empfänger oder Auftraggeber), wenn genannt |
   | `verwendungszweck` | mehrzeilige zu einer Zeile verbunden |
+
+  In `name` und `verwendungszweck` werden Steuerzeichen und Leerraum zu einem Leerzeichen, Anfang und Ende
+  getrimmt; leer wird `null`.
 
   Vorgemerkte Umsätze liefert die Bibliothek nicht, weil sie sich bis zur Buchung noch ändern können.
 - **Betrag:** ganze Zahl in der kleinsten Einheit und Anzahl der Nachkommastellen, also `-12,34` als
@@ -76,11 +79,28 @@ für die es einen Leser gibt; leer heißt, die Auszüge dieser Bank sind noch ni
 
 | Bank (`Bank`) | Anzeigename | Bankleitzahlen | Lesbare Formate |
 |---|---|---|---|
-| `ING` | ING | ING-DiBa | – |
+| `ING` | ING | ING-DiBa | CSV |
 | `DEUTSCHE_BANK` | Deutsche Bank | „Deutsche Bank“, ohne Postbank und Deutsche Bank Europe | – |
 | `FNZ` | FNZ Bank | FNZ Bank | – |
 
 Der Name der Konstante ist der Schlüssel, unter dem Backend und SPA die Bank speichern. Er ändert sich nicht.
+
+### ING
+
+**CSV** ist die Umsatzanzeige aus dem Internetbanking, für Girokonto und Tagesgeld, mit und ohne Saldo (beim Export
+abwählbar). Anonymisierte Beispiele liegen in `src/jvmTest/resources/ing`.
+
+- Zeichensatz ISO-8859-1, Trennzeichen `;`. Oben ein Kopf mit `IBAN`, `Kontoname`, `Bank`, `Zeitraum`, `Saldo` und
+  `Sortierung`, darunter die Spaltenzeile ab `Buchung;`. Die Spalten findet der Leser über ihre Namen. Ohne Saldo
+  fehlen die Spalten `Saldo;Währung` und die Zeile `Saldo` im Kopf.
+- Der `Saldo` im Kopf ist der heutige Kontostand, nicht der am Ende des Zeitraums, und wird nicht gelesen. Der
+  Endsaldo ist der Saldo der neuesten Buchung, der Anfangssaldo der Saldo der ältesten Buchung minus deren Betrag:
+  eine exakte Subtraktion, gerundet wird nichts. Ohne Saldo sind beide `null`.
+- Der Zeitraum reicht von der ersten bis zur letzten Buchung, nicht über den beim Export gewählten Zeitraum (Spec
+  KS-15). Ein Export ohne Buchungen ergibt einen Auszug ohne Zeitraum und Salden.
+- Die ING sortiert nach Datum absteigend, der Leser dreht das um. So bleibt die Reihenfolge eines Tages erhalten.
+- Den Verwendungszweck verbindet die ING aus Stücken von meist 35 Zeichen mit einem Leerzeichen, auch mitten im Wort
+  („Musterl aden“). Es bleibt stehen, weil es sich nicht sicher von einem echten Leerzeichen unterscheiden lässt.
 
 ### Bankleitzahlen aktualisieren
 

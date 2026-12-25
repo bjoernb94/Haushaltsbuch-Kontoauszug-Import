@@ -2,3 +2,5 @@
 gradlew text eol=lf
 *.bat text eol=crlf
 *.jar binary
+# Testdateien in ISO-8859-1, wie die Banken sie schreiben: Bytes unverändert lassen.
+src/jvmTest/resources/**/*.csv -text

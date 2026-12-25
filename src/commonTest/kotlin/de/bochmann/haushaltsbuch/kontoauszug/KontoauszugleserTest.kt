@@ -9,7 +9,7 @@ class KontoauszugleserTest {
 
 	@Test
 	fun ohneLeserIstJedesFormatUnbekannt() {
-		assertEquals(Leseergebnis.NichtGelesen(Grund.UNBEKANNTES_FORMAT), Kontoauszugleser.lesen("auszug.csv", csv))
+		assertEquals(Leseergebnis.NichtGelesen(Grund.UNBEKANNTES_FORMAT), Kontoauszugleser.lesen(csv, emptyList()))
 	}
 
 	@Test
