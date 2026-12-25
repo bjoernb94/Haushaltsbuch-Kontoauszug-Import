@@ -1,5 +1,7 @@
 package de.bochmann.haushaltsbuch.kontoauszug
 
+import de.bochmann.haushaltsbuch.kontoauszug.lesen.NichtLesbarException
+
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

@@ -29,7 +29,7 @@ class AufrufAusJavaTest {
 	void bankkatalog() {
 		assertEquals(Bank.ING, Bankkatalog.bankZurIban("DE02500105170137075030"));
 		assertEquals("Deutsche Bank", Bank.DEUTSCHE_BANK.getAnzeigename());
-		assertEquals(List.of(Dateiformat.CSV), Bankkatalog.lesbareFormate(Bank.ING));
+		assertEquals(List.of(Dateiformat.CSV, Dateiformat.PDF), Bankkatalog.lesbareFormate(Bank.ING));
 		assertTrue(Bankkatalog.STAND.contains("2027"));
 	}
 

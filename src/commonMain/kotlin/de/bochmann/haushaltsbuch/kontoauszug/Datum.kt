@@ -21,7 +21,8 @@ public data class Datum(
 	override fun toString(): String =
 		"${jahr.toString().padStart(4, '0')}-${monat.toString().padStart(2, '0')}-${tag.toString().padStart(2, '0')}"
 
-	private companion object {
+	internal companion object {
+		/** Wie viele Tage der Monat hat. */
 		fun tageImMonat(jahr: Int, monat: Int): Int = when (monat) {
 			2 -> if (jahr % 4 == 0 && (jahr % 100 != 0 || jahr % 400 == 0)) 29 else 28
 			4, 6, 9, 11 -> 30

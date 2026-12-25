@@ -1,4 +1,6 @@
-package de.bochmann.haushaltsbuch.kontoauszug
+package de.bochmann.haushaltsbuch.kontoauszug.lesen
+
+import de.bochmann.haushaltsbuch.kontoauszug.Dateiformat
 
 /** Erkennt das Format einer Datei an ihrem Inhalt. Welche Bank sie geschrieben hat, entscheiden danach die [Leser]. */
 internal object Formaterkennung {

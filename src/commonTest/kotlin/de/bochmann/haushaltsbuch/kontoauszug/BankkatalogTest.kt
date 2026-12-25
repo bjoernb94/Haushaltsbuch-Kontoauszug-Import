@@ -44,7 +44,7 @@ class BankkatalogTest {
 
 	@Test
 	fun lesbareFormate() {
-		assertEquals(listOf(Dateiformat.CSV), Bankkatalog.lesbareFormate(Bank.ING))
+		assertEquals(listOf(Dateiformat.CSV, Dateiformat.PDF), Bankkatalog.lesbareFormate(Bank.ING))
 		assertEquals(emptyList(), Bankkatalog.lesbareFormate(Bank.DEUTSCHE_BANK))
 		assertEquals(emptyList(), Bankkatalog.lesbareFormate(Bank.FNZ))
 	}

@@ -1,5 +1,6 @@
 package de.bochmann.haushaltsbuch.kontoauszug
 
+import de.bochmann.haushaltsbuch.kontoauszug.lesen.Leser
 import kotlin.jvm.JvmStatic
 
 /**
