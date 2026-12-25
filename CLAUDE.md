@@ -13,6 +13,20 @@ steht im `README.md`.
 python3 scripts/bankleitzahlen.py <csv> "<Stand>" # Bankleitzahlen.kt neu erzeugen (README)
 ```
 
+Ablauf-Skripte (`scripts/`, je mit `--help`); sie ersetzen die einzelnen Schritte:
+
+```bash
+scripts/ticket-starten.sh <typ> [<issue>] <kurzname>  # Branch vom frischen main ohne Upstream, Issue mit Verweisen
+scripts/ticket-starten.sh --zeigen <issue>            # nur das Issue mit Kommentaren und genannten Issues/PRs
+scripts/alles-pruefen.sh [-- <gradle-argumente>]      # Build wie in der CI, Log in build/pruefen
+scripts/pr-anlegen.sh [-x <stichwort>]… <datei>       # Push, PR mit Label, Milestone, Closes #n, Checkliste
+                                                      # (`--help`: `-t`, `-m`, `-n`, `--trocken`, `--claude`)
+scripts/ci-fehler.sh [<pr>|<branch>] [-l <lauf-id>]   # warum die CI scheiterte: Schritte und wichtige Logzeilen
+scripts/release.sh --trocken                          # prüft das Release der Version aus gradle.properties
+```
+
+`scripts/release.sh` ohne `--trocken` taggt und veröffentlicht; nur nach ausdrücklicher Freigabe, dann mit `--ja`.
+
 ## Umgebung
 
 - JDK 25, kein `java` auf PATH: `JAVA_HOME` setzen, macOS `$(/usr/libexec/java_home -v 25)`, Linux

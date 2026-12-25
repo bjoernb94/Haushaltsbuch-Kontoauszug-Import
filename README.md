@@ -158,12 +158,25 @@ Bank kommt dort und in `Bank.kt` dazu.
 Git wie im Backend: Branch `feature|fix|docs|chore/<issue>-<kurzname>` von `main`, PR mit `Closes #<n>` und dem Label
 des Präfixes (danach gruppieren sich die Release Notes), Merge nur mit grünem Build.
 
+Die Skripte in `scripts/` (je mit `--help`) bilden diesen Ablauf ab, wie in Backend und Frontend:
+
+- `ticket-starten.sh <typ> [<issue>] <kurzname>`: Branch vom frischen `main` ohne Upstream, dazu das Issue mit
+  Kommentaren und dem Stand der darin genannten Issues und PRs, auch in Backend und Frontend
+- `alles-pruefen.sh`: `./gradlew build` wie in der CI und Actions per Commit-SHA, mit Übersicht der Tests
+- `pr-anlegen.sh <datei>`: Push und PR mit Label nach Präfix, Milestone aus dem Issue, `Closes #<n>` und Checkliste
+- `ci-fehler.sh [<pr>|<branch>]`: warum die CI gescheitert ist, nur die aussagekräftigen Zeilen
+- `release.sh [--trocken]`: Release, siehe „Veröffentlichen“
+
 ## Veröffentlichen
 
 Jede Version gehört zu einem Milestone mit gleichem Namen, etwa `v0.2.0`. Sind alle Issues darin geschlossen:
 
 1. Version in `gradle.properties` per PR auf die neue Version setzen, falls noch nicht geschehen.
-2. Auf `main` den Tag setzen: `git tag v0.2.0 && git push origin v0.2.0`.
+2. Auf `main` `scripts/release.sh --trocken` ausführen: Es prüft, was `release.yml` verlangt (Version, Tag noch
+   frei, Milestone offen ohne offene Issues und PRs, Build grün), und zeigt, welche Issues rausgehen.
+3. `scripts/release.sh` setzt nach Rückfrage den Tag `v<version>`, verfolgt den Workflow und wartet, bis die Version
+   auf Maven Central liegt; das dauert nach dem Workflow meist noch 10 bis 30 Minuten. Von Hand ginge es mit
+   `git tag v0.2.0 && git push origin v0.2.0`.
 
 Der Workflow `release.yml` prüft Tag, Version und Milestone, baut und testet, veröffentlicht auf Maven Central, legt
 das GitHub Release mit Release Notes an und schließt den Milestone. Eine Version auf Maven Central lässt sich nicht
