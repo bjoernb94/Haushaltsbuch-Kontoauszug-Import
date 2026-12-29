@@ -6,7 +6,8 @@ import kotlin.math.abs
  * Liest den Text einer PDF aus, je Plattform anders (auf der JVM mit Apache PDFBox).
  *
  * Liefert nur waagerechten Text; gedrehter, etwa am Rand, fehlt. Wirft [NichtLesbarException], mit
- * `Grund.PASSWORT`, wenn die PDF ein Passwort braucht.
+ * `Grund.PASSWORT`, wenn die PDF ein Passwort braucht, und mit `Grund.ZU_UMFANGREICH`, wenn sie eine Grenze für Seiten,
+ * Text oder Speicher übersteigt (auf der JVM `Pdfgrenzen`).
  */
 internal expect fun pdfAuslesen(inhalt: ByteArray): Pdfdokument
 

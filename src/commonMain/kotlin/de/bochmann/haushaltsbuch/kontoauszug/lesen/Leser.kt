@@ -44,3 +44,6 @@ internal class NichtLesbarException(val grund: Grund, meldung: String) : Excepti
 
 /** Wirft [NichtLesbarException] mit [Grund.NICHT_LESBAR]. Die [meldung] enthält keine Inhalte der Datei. */
 internal fun nichtLesbar(meldung: String): Nothing = throw NichtLesbarException(Grund.NICHT_LESBAR, meldung)
+
+/** Wirft [NichtLesbarException] mit [Grund.ZU_UMFANGREICH]. Die [meldung] enthält keine Inhalte der Datei. */
+internal fun zuUmfangreich(meldung: String): Nothing = throw NichtLesbarException(Grund.ZU_UMFANGREICH, meldung)
