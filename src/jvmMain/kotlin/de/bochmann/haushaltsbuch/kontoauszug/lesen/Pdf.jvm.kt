@@ -10,26 +10,48 @@ import org.apache.pdfbox.text.TextPosition
 import java.io.IOException
 
 /** Liest den Text mit Apache PDFBox, Seite für Seite, als Stücke mit Lage, Schriftgröße und ob fett. */
-internal actual fun pdfAuslesen(inhalt: ByteArray): Pdfdokument {
+internal actual fun pdfAuslesen(inhalt: ByteArray): Pdfdokument = pdfAuslesen(inhalt, Pdfgrenzen())
+
+/** Wie [pdfAuslesen], mit anderen [grenzen]; über einer Grenze `Grund.ZU_UMFANGREICH`. */
+internal fun pdfAuslesen(inhalt: ByteArray, grenzen: Pdfgrenzen): Pdfdokument {
+	val pruefung = Entpackpruefung(grenzen)
+	pruefung.vorDemLaden(inhalt)
+	val cache = BegrenzterStreamCache(grenzen.bytesJeStrom)
+	fun cacheVoll() {
+		if (cache.voll) zuUmfangreich("Der Speicher zum Lesen der PDF reicht nicht.")
+	}
 	val dokument = try {
-		Loader.loadPDF(inhalt)
+		Loader.loadPDF(inhalt, "", null, null) { cache }
 	}
 	catch (e: InvalidPasswordException) {
 		throw NichtLesbarException(Grund.PASSWORT, "Die PDF ist mit einem Passwort geschützt.")
 	}
 	catch (e: IOException) {
+		cacheVoll()
 		nichtLesbar("Die PDF lässt sich nicht öffnen.")
 	}
-	return dokument.use { Stuecke().seiten(it) }
+	return dokument.use {
+		if (it.numberOfPages > grenzen.seiten) zuUmfangreich("Die PDF hat zu viele Seiten.")
+		try {
+			pruefung.nachDemLaden(it.document)
+			Stuecke(grenzen).seiten(it).also { cacheVoll() }
+		}
+		catch (e: IOException) {
+			cacheVoll()
+			throw e
+		}
+	}
 }
 
 /**
  * Sammelt die Wörter, die PDFBox beim Auslesen schreibt, statt Text zu schreiben. PDFBox trennt Wörter an
  * Leerzeichen-Lücken; ein Wechsel zwischen fett und normal trennt hier zusätzlich.
  */
-private class Stuecke : PDFTextStripper() {
+private class Stuecke(private val grenzen: Pdfgrenzen) : PDFTextStripper() {
 
 	private var seite = mutableListOf<Textstueck>()
+	private var zeichen = 0
+	private var stuecke = 0
 
 	init {
 		sortByPosition = true
@@ -38,6 +60,7 @@ private class Stuecke : PDFTextStripper() {
 	fun seiten(dokument: PDDocument): Pdfdokument {
 		val seiten = (1..dokument.numberOfPages).map { nummer ->
 			seite = mutableListOf()
+			zeichen = 0
 			startPage = nummer
 			endPage = nummer
 			getText(dokument)
@@ -46,13 +69,22 @@ private class Stuecke : PDFTextStripper() {
 		return Pdfdokument(seiten)
 	}
 
+	/** Jedes Zeichen kommt hier an, bevor PDFBox die Zeichen der Seite sammelt und sortiert. */
+	override fun processTextPosition(text: TextPosition) {
+		if (++zeichen > grenzen.zeichenJeSeite) zuUmfangreich("Eine Seite der PDF hat zu viele Zeichen.")
+		super.processTextPosition(text)
+	}
+
 	override fun writeString(text: String, textPositions: List<TextPosition>) {
 		// Nur waagerechter Text; gedrehter steht am Rand und gehört nicht zum Auszug.
 		val waagerecht = textPositions.filter { it.dir == 0f }
 		var anfang = 0
 		for (i in 1..waagerecht.size) {
 			if (i == waagerecht.size || fett(waagerecht[i].font) != fett(waagerecht[anfang].font)) {
-				stueck(waagerecht.subList(anfang, i))?.let { seite += it }
+				stueck(waagerecht.subList(anfang, i))?.let {
+					if (++stuecke > grenzen.textstuecke) zuUmfangreich("Die PDF hat zu viele Textstücke.")
+					seite += it
+				}
 				anfang = i
 			}
 		}

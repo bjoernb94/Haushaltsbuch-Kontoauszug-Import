@@ -43,6 +43,18 @@ switch (ergebnis) {
   - `NICHT_LESBAR`: Das Format ist erkannt, aber die Datei ist kaputt oder anders aufgebaut.
   - `PASSWORT`: Die Datei ist mit einem Passwort geschützt.
   - `UNBEKANNTES_FORMAT`: Kein Leser kennt die Datei.
+  - `ZU_UMFANGREICH`: Die Datei übersteigt eine Grenze beim Lesen; sie lässt sich aufteilen oder für einen kürzeren
+    Zeitraum neu exportieren.
+
+  Grenzen für PDFs, damit eine präparierte Datei den Speicher nicht sprengt (`Pdfgrenzen` in `src/jvmMain`):
+  höchstens 500 Seiten, geprüft vor dem Auslesen; je Datenstrom entpackt höchstens 64 MB, alle zusammen 256 MB;
+  höchstens 20.000 Zeichen je Seite und 1 Mio. Textstücke; der Stream-Cache von PDFBox (etwa für entschlüsselte
+  Ströme) höchstens 64 MB. PDFBox entpackt Ströme unbegrenzt im Arbeitsspeicher, auch mit begrenztem Stream-Cache.
+  Darum entpackt die Bibliothek jeden Strom vorab selbst und zählt nur die Bytes: vor dem Laden jeden Strom
+  versuchsweise mit Flate, weil PDFBox Xref- und Objektströme schon beim Laden entpackt, nach dem Laden jeden mit
+  allen seinen Filtern (ohne Bildfilter, die das Auslesen von Text nicht braucht). Offen bleibt ein Xref- oder
+  Objektstrom, der erst hinter einem zweiten Filter oder mit LZW aufbläht. Eine Grenze für die Zeit setzt das
+  Backend.
 - **Kontoauszug:** Was in der Datei nicht steht, ist `null`. Das Backend prüft dann nichts dagegen.
 
   | Feld | Inhalt |

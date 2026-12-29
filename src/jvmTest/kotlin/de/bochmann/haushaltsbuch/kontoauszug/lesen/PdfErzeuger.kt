@@ -1,5 +1,7 @@
 package de.bochmann.haushaltsbuch.kontoauszug.lesen
 
+import org.apache.pdfbox.cos.COSArray
+import org.apache.pdfbox.cos.COSName
 import org.apache.pdfbox.pdmodel.PDDocument
 import org.apache.pdfbox.pdmodel.PDPage
 import org.apache.pdfbox.pdmodel.PDPageContentStream
@@ -42,4 +44,33 @@ internal object PdfErzeuger {
 		}
 		ByteArrayOutputStream().also { dokument.save(it) }.toByteArray()
 	}
+
+	/**
+	 * Eine PDF, deren Seiten je einen Inhaltsstrom aus so vielen Leerzeichen haben, wie [groessen] sagt, gepackt mit
+	 * den [filtern] in dieser Reihenfolge (ohne Filter ungepackt). Mit [eigentuemerSchutz] verschlüsselt, aber ohne
+	 * Passwort zum Öffnen.
+	 */
+	fun mitInhalt(groessen: List<Long>, filtern: List<COSName>, eigentuemerSchutz: Boolean = false): ByteArray =
+		PDDocument().use { dokument ->
+			val block = ByteArray(64 * 1024) { ' '.code.toByte() }
+			for (groesse in groessen) {
+				val seite = PDPage(PDRectangle.A4)
+				dokument.addPage(seite)
+				val strom = dokument.document.createCOSStream()
+				val filter = if (filtern.isEmpty()) null else COSArray(filtern)
+				(if (filter == null) strom.createOutputStream() else strom.createOutputStream(filter)).use { aus ->
+					var rest = groesse
+					while (rest > 0) {
+						val n = minOf(rest, block.size.toLong()).toInt()
+						aus.write(block, 0, n)
+						rest -= n
+					}
+				}
+				seite.cosObject.setItem(COSName.CONTENTS, strom)
+			}
+			if (eigentuemerSchutz) {
+				dokument.protect(StandardProtectionPolicy("eigentuemer", "", AccessPermission()))
+			}
+			ByteArrayOutputStream().also { dokument.save(it) }.toByteArray()
+		}
 }

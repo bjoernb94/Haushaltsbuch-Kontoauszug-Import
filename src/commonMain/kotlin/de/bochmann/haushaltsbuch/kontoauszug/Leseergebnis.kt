@@ -21,4 +21,10 @@ public enum class Grund {
 
 	/** Kein Leser kennt die Datei: anderes Format, andere Bank oder gar kein Kontoauszug. */
 	UNBEKANNTES_FORMAT,
+
+	/**
+	 * Die Datei übersteigt eine Grenze beim Lesen, etwa die Zahl der Seiten oder der Speicher zum Entpacken. Sie lässt
+	 * sich aufteilen oder für einen kürzeren Zeitraum neu exportieren.
+	 */
+	ZU_UMFANGREICH,
 }
