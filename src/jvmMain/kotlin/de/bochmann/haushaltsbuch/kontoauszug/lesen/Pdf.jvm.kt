@@ -45,7 +45,8 @@ internal fun pdfAuslesen(inhalt: ByteArray, grenzen: Pdfgrenzen): Pdfdokument {
 
 /**
  * Sammelt die Wörter, die PDFBox beim Auslesen schreibt, statt Text zu schreiben. PDFBox trennt Wörter an
- * Leerzeichen-Lücken; ein Wechsel zwischen fett und normal trennt hier zusätzlich.
+ * Leerzeichen-Lücken; ein Wechsel zwischen fett und normal oder der Schriftgröße trennt hier zusätzlich. So wird eine
+ * hochgestellte Fußnote, die ohne Lücke an einem Betrag hängt, ein eigenes Stück.
  */
 private class Stuecke(private val grenzen: Pdfgrenzen) : PDFTextStripper() {
 
@@ -80,7 +81,7 @@ private class Stuecke(private val grenzen: Pdfgrenzen) : PDFTextStripper() {
 		val waagerecht = textPositions.filter { it.dir == 0f }
 		var anfang = 0
 		for (i in 1..waagerecht.size) {
-			if (i == waagerecht.size || fett(waagerecht[i].font) != fett(waagerecht[anfang].font)) {
+			if (i == waagerecht.size || !gleicheSchrift(waagerecht[i], waagerecht[anfang])) {
 				stueck(waagerecht.subList(anfang, i))?.let {
 					if (++stuecke > grenzen.textstuecke) zuUmfangreich("Die PDF hat zu viele Textstücke.")
 					seite += it
@@ -104,6 +105,9 @@ private class Stuecke(private val grenzen: Pdfgrenzen) : PDFTextStripper() {
 			fett = fett(erste.font),
 		)
 	}
+
+	private fun gleicheSchrift(eins: TextPosition, zwei: TextPosition): Boolean =
+		fett(eins.font) == fett(zwei.font) && eins.fontSizeInPt == zwei.fontSizeInPt
 
 	private fun fett(schrift: PDFont?): Boolean {
 		if (schrift == null) return false

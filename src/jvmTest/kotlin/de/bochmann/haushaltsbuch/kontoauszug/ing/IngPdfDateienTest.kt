@@ -33,6 +33,15 @@ class IngPdfDateienTest {
 		)
 	}
 
+	/** PDFBox hängt die hochgestellte Fußnote ohne Lücke an den Betrag; sie ist kleiner und wird abgetrennt. */
+	@Test
+	fun kontoauszugMitFussnoteAmBetrag() {
+		val ergebnis = lesen(IngKontoauszugPdfLeserTest.Beispiele.mitFussnote())
+
+		check(ergebnis is Leseergebnis.Gelesen) { ergebnis.toString() }
+		assertEquals(IngKontoauszugPdfLeserTest.Beispiele.MIT_FUSSNOTE, ergebnis.kontoauszug.buchungen)
+	}
+
 	@Test
 	fun mitPasswort() {
 		assertEquals(

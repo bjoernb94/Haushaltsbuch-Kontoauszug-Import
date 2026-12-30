@@ -34,6 +34,11 @@ class IngKontoauszugPdfLeserTest {
 	}
 
 	@Test
+	fun fussnoteHinterDemBetragGehoertNichtDazu() {
+		assertEquals(Beispiele.MIT_FUSSNOTE, gelesen(Beispiele.mitFussnote()).buchungen)
+	}
+
+	@Test
 	fun ohneMonatImTitelReichtDerZeitraumUeberDieBuchungen() {
 		val auszug = gelesen(
 			IngPdfVorlagen.kontoauszug(
@@ -99,6 +104,29 @@ class IngKontoauszugPdfLeserTest {
 				Posten("05.11.2026", "Wertpapierkauf", null, "-100,00", zweck = listOf("WP-ABRECHNUNG 0000000000001 Kauf")),
 				Posten("30.11.2026", "Gehalt/Rente", "Muster AG", "1.530,00", zweck = listOf("Lohn/Gehalt 00000001/202611")),
 			),
+		)
+
+		/**
+		 * Eine Buchung, deren Valuta vor dem Buchungsdatum liegt: Die ING setzt hinter den Betrag eine hochgestellte
+		 * Fußnote `1`, erklärt in der Kunden-Information. Davor eine gewöhnliche Buchung.
+		 */
+		fun mitFussnote(): PdfVorlage = IngPdfVorlagen.kontoauszug(
+			listOf(
+				Posten("02.11.2026", "Lastschrift", "Muster AG", "-22,50", zweck = listOf("Beitrag 4711")),
+				Posten(
+					"02.11.2026", "Lastschrift", "Bargeldauszahlung", "-100,00",
+					zweck = listOf("Automat 0001"),
+					valuta = "30.10.2026",
+					fussnote = "1",
+				),
+				Posten("03.11.2026", "Gutschrift", "Muster AG", "1,00"),
+			),
+		)
+
+		val MIT_FUSSNOTE = listOf(
+			Buchung(Datum(2026, 11, 2), Betrag(-2250, 2), "Muster AG", "Beitrag 4711"),
+			Buchung(Datum(2026, 11, 2), Betrag(-10000, 2), "Bargeldauszahlung", "Automat 0001"),
+			Buchung(Datum(2026, 11, 3), Betrag(100, 2), "Muster AG", null),
 		)
 
 		val NOVEMBER = Kontoauszug(
