@@ -39,11 +39,19 @@ internal class Datei(
 	val pdf: Pdfdokument by lazy { pdfAuslesen(inhalt) }
 }
 
-/** Eine Datei lässt sich nicht lesen. Die Meldung enthält keine Inhalte der Datei. */
-internal class NichtLesbarException(val grund: Grund, meldung: String) : Exception(meldung)
+/** Eine Datei lässt sich nicht lesen. Die [meldung] enthält keine Inhalte der Datei. */
+internal class NichtLesbarException(val grund: Grund, val meldung: String) : Exception(meldung)
 
 /** Wirft [NichtLesbarException] mit [Grund.NICHT_LESBAR]. Die [meldung] enthält keine Inhalte der Datei. */
 internal fun nichtLesbar(meldung: String): Nothing = throw NichtLesbarException(Grund.NICHT_LESBAR, meldung)
+
+/** Führt [lesen] für die Seite [nummer] aus; scheitert es, nennt die Meldung die Seite, etwa „Seite 2: …“. */
+internal inline fun <T> aufSeite(nummer: Int, lesen: () -> T): T = try {
+	lesen()
+}
+catch (e: NichtLesbarException) {
+	throw NichtLesbarException(e.grund, "Seite $nummer: ${e.meldung}")
+}
 
 /** Wirft [NichtLesbarException] mit [Grund.ZU_UMFANGREICH]. Die [meldung] enthält keine Inhalte der Datei. */
 internal fun zuUmfangreich(meldung: String): Nothing = throw NichtLesbarException(Grund.ZU_UMFANGREICH, meldung)

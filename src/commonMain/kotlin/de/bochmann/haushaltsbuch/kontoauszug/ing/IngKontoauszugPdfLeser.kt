@@ -14,6 +14,7 @@ import de.bochmann.haushaltsbuch.kontoauszug.lesen.Pdfseite
 import de.bochmann.haushaltsbuch.kontoauszug.lesen.Pdfzeile
 import de.bochmann.haushaltsbuch.kontoauszug.lesen.Text
 import de.bochmann.haushaltsbuch.kontoauszug.lesen.Textstueck
+import de.bochmann.haushaltsbuch.kontoauszug.lesen.aufSeite
 import de.bochmann.haushaltsbuch.kontoauszug.lesen.nichtLesbar
 import kotlin.math.abs
 
@@ -28,6 +29,9 @@ import kotlin.math.abs
  * 2. Valuta und die erste Zeile des Verwendungszwecks.
  * 3. Der Rest des Verwendungszwecks, dann `Mandat:` und `Referenz:`. Diese beiden gehören nicht zum
  *    Verwendungszweck, wie in der CSV der Umsatzanzeige.
+ *
+ * Weicht die Valuta vom Buchungsdatum ab, steht hinter dem Betrag hochgestellt und kleiner eine Fußnote, etwa `1`.
+ * Sie gehört nicht zum Betrag und wird übergangen.
  *
  * Die Tabelle endet mit `Neuer Saldo`, danach folgen Hinweise.
  *
@@ -78,8 +82,8 @@ internal object IngKontoauszugPdfLeser : Leser {
 
 		val buchungen = mutableListOf<Gelesen>()
 		var ende = false
-		for (seite in seiten) {
-			ende = buchungen(seite, buchungen)
+		for ((index, seite) in seiten.withIndex()) {
+			ende = aufSeite(index + 1) { buchungen(seite, buchungen) }
 			if (ende) break
 		}
 		if (!ende) nichtLesbar("Das Ende der Buchungen fehlt.")
@@ -116,7 +120,10 @@ internal object IngKontoauszugPdfLeser : Leser {
 
 		// Unter dem Spaltenkopf steht „Valuta“.
 		if (zeilen.getOrNull(kopfzeile + 1)?.text != "Valuta") nichtLesbar("Der Spaltenkopf ist unvollständig.")
-		for (zeile in zeilen.drop(kopfzeile + 2)) {
+		for (ganzeZeile in zeilen.drop(kopfzeile + 2)) {
+			// Eine Fußnote steht etwas höher als der Betrag und kann so eine eigene Zeile bilden.
+			val zeile = Pdfzeile(ganzeZeile.stuecke.filterNot { spalten.istFussnote(it) })
+			if (zeile.stuecke.isEmpty()) continue
 			if (zeile.stuecke.all { it.groesse < FUSS }) break
 			if (zeile.stuecke.first().text.trim() == "Neuer Saldo") return true
 			val datum = spalten.datum(zeile)
@@ -190,6 +197,10 @@ internal object IngKontoauszugPdfLeser : Leser {
 
 		fun betrag(zeile: Pdfzeile): Betrag? = zeile.stuecke.firstOrNull { abs(it.rechts - betrag) < BUENDIG }
 			?.let { DeutschesFormat.betrag(it.text) ?: nichtLesbar("Ein Betrag ist kein Betrag.") }
+
+		/** Eine Fußnote: kleine Ziffern, die am rechten Rand der Beträge beginnen. */
+		fun istFussnote(stueck: Textstueck): Boolean = stueck.groesse < FUSS && abs(stueck.links - betrag) < BUENDIG &&
+			stueck.text.trim().let { text -> text.isNotEmpty() && text.all { it.isDigit() } }
 
 		fun istText(stueck: Textstueck): Boolean = stueck.links > text - SPALTE && abs(stueck.rechts - betrag) >= BUENDIG
 

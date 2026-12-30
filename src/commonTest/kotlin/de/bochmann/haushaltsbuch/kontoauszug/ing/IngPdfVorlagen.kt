@@ -140,6 +140,8 @@ internal object IngPdfVorlagen {
 		val mandat: String? = null,
 		val referenz: String? = null,
 		val valuta: String = buchung,
+		/** Hochgestellt direkt hinter dem Betrag, etwa `1`, wenn die Valuta vom Buchungsdatum abweicht. */
+		val fussnote: String? = null,
 	)
 
 	/**
@@ -219,6 +221,7 @@ internal object IngPdfVorlagen {
 				Text(p.buchungstext, 141.6, y, 10.0, fett = true),
 				p.name?.let { Text(it, 141.6 + p.buchungstext.length * 5.0 + 3.4, y, 10.0) },
 				Text(p.betrag, 552.8, y, 10.0, rechtsbuendig = true),
+				p.fussnote?.let { Text(it, 552.8, y - 4.5, 6.0) },
 				Text(p.valuta, 70.8, y + 11.7, 10.0),
 			)
 			val zeilen = p.zweck + listOfNotNull(p.mandat?.let { "Mandat: $it" }, p.referenz?.let { "Referenz: $it" })

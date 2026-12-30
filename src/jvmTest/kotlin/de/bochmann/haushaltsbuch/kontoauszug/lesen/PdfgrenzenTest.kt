@@ -3,6 +3,7 @@ package de.bochmann.haushaltsbuch.kontoauszug.lesen
 import de.bochmann.haushaltsbuch.kontoauszug.Grund
 import de.bochmann.haushaltsbuch.kontoauszug.Kontoauszugleser
 import de.bochmann.haushaltsbuch.kontoauszug.Leseergebnis
+import de.bochmann.haushaltsbuch.kontoauszug.grund
 import org.apache.pdfbox.cos.COSName
 import java.io.ByteArrayOutputStream
 import java.util.zip.DeflaterOutputStream
@@ -27,7 +28,7 @@ class PdfgrenzenTest {
 	fun ueberDerSeitengrenzeUeberDieSchnittstelle() {
 		val pdf = PdfErzeuger.pdf(PdfVorlage(List(Pdfgrenzen().seiten + 1) { emptyList() }))
 
-		assertEquals(Leseergebnis.NichtGelesen(Grund.ZU_UMFANGREICH), Kontoauszugleser.lesen("auszug.pdf", pdf))
+		assertEquals(Grund.ZU_UMFANGREICH, Kontoauszugleser.lesen("auszug.pdf", pdf).grund())
 	}
 
 	@Test
@@ -42,7 +43,7 @@ class PdfgrenzenTest {
 	fun kompressionsbombeUeberDieSchnittstelle() {
 		val pdf = PdfErzeuger.mitInhalt(listOf(Pdfgrenzen().bytesJeStrom + 1), flate)
 
-		assertEquals(Leseergebnis.NichtGelesen(Grund.ZU_UMFANGREICH), Kontoauszugleser.lesen("auszug.pdf", pdf))
+		assertEquals(Grund.ZU_UMFANGREICH, Kontoauszugleser.lesen("auszug.pdf", pdf).grund())
 	}
 
 	@Test

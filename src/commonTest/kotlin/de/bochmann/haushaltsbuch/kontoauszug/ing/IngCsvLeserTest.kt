@@ -9,6 +9,7 @@ import de.bochmann.haushaltsbuch.kontoauszug.Kontoauszug
 import de.bochmann.haushaltsbuch.kontoauszug.Kontoauszugleser
 import de.bochmann.haushaltsbuch.kontoauszug.Leseergebnis
 import de.bochmann.haushaltsbuch.kontoauszug.Zeitraum
+import de.bochmann.haushaltsbuch.kontoauszug.grund
 import de.bochmann.haushaltsbuch.kontoauszug.lesen.Datei
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -46,8 +47,6 @@ class IngCsvLeserTest {
 		check(ergebnis is Leseergebnis.Gelesen) { ergebnis.toString() }
 		return ergebnis.kontoauszug
 	}
-
-	private val nichtLesbar = Leseergebnis.NichtGelesen(Grund.NICHT_LESBAR)
 
 	@Test
 	fun erkenntDieUmsatzanzeige() {
@@ -139,18 +138,24 @@ class IngCsvLeserTest {
 	fun kaputteDateienSindNichtLesbar() {
 		val gut = "01.11.2026;01.11.2026;Muster AG;Lastschrift;a;;99,00;EUR;-1,00;EUR"
 
-		assertEquals(nichtLesbar, lesen(datei(gut.replace("01.11.2026;01", "31.11.2026;01"))))
-		assertEquals(nichtLesbar, lesen(datei(gut.replace("-1,00", "-1,0x"))))
-		assertEquals(nichtLesbar, lesen(datei(gut.replace("-1,00;EUR", "-1,00;USD"))))
-		assertEquals(nichtLesbar, lesen(datei(gut.replace(";;", ";"))))
-		assertEquals(nichtLesbar, lesen(datei(gut, spalten = spalten.replace("Betrag", "Summe"))))
-		assertEquals(nichtLesbar, lesen(datei(gut, kopf = kopf.replace("Sortierung;Datum absteigend", ""))))
-		assertEquals(nichtLesbar, lesen(datei(gut, kopf = kopf.replace("Datum absteigend", "Betrag absteigend"))))
+		assertEquals(Grund.NICHT_LESBAR, lesen(datei(gut.replace("01.11.2026;01", "31.11.2026;01"))).grund())
+		assertEquals(Grund.NICHT_LESBAR, lesen(datei(gut.replace("-1,00", "-1,0x"))).grund())
+		assertEquals(Grund.NICHT_LESBAR, lesen(datei(gut.replace("-1,00;EUR", "-1,00;USD"))).grund())
+		assertEquals(Grund.NICHT_LESBAR, lesen(datei(gut.replace(";;", ";"))).grund())
+		assertEquals(Grund.NICHT_LESBAR, lesen(datei(gut, spalten = spalten.replace("Betrag", "Summe"))).grund())
+		assertEquals(
+			Grund.NICHT_LESBAR,
+			lesen(datei(gut, kopf = kopf.replace("Sortierung;Datum absteigend", ""))).grund(),
+		)
+		assertEquals(
+			Grund.NICHT_LESBAR,
+			lesen(datei(gut, kopf = kopf.replace("Datum absteigend", "Betrag absteigend"))).grund(),
+		)
 		// Absteigend angekündigt, aber aufsteigend geschrieben.
 		assertEquals(
-			nichtLesbar,
-			lesen(datei(gut, "02.11.2026;02.11.2026;Muster AG;Lastschrift;b;;98,00;EUR;-1,00;EUR")),
+			Grund.NICHT_LESBAR,
+			lesen(datei(gut, "02.11.2026;02.11.2026;Muster AG;Lastschrift;b;;98,00;EUR;-1,00;EUR")).grund(),
 		)
-		assertEquals(nichtLesbar, lesen(kopf.encodeToByteArray()))
+		assertEquals(Grund.NICHT_LESBAR, lesen(kopf.encodeToByteArray()).grund())
 	}
 }

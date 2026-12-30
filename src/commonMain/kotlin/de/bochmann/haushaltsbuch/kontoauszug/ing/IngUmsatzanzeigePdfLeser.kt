@@ -13,6 +13,7 @@ import de.bochmann.haushaltsbuch.kontoauszug.lesen.Pdfseite
 import de.bochmann.haushaltsbuch.kontoauszug.lesen.Pdfzeile
 import de.bochmann.haushaltsbuch.kontoauszug.lesen.Text
 import de.bochmann.haushaltsbuch.kontoauszug.lesen.Textstueck
+import de.bochmann.haushaltsbuch.kontoauszug.lesen.aufSeite
 import de.bochmann.haushaltsbuch.kontoauszug.lesen.nichtLesbar
 import kotlin.math.abs
 
@@ -61,7 +62,7 @@ internal object IngUmsatzanzeigePdfLeser : Leser {
 			?: nichtLesbar("Die Zahl der Transaktionen fehlt.")
 
 		val buchungen = mutableListOf<Gelesen>()
-		for (seite in seiten) buchungen(seite, buchungen)
+		for ((index, seite) in seiten.withIndex()) aufSeite(index + 1) { buchungen(seite, buchungen) }
 		if (buchungen.size != anzahl) nichtLesbar("Es sind nicht alle Transaktionen gelesen.")
 
 		return IngUmsatzanzeige.kontoauszug(
