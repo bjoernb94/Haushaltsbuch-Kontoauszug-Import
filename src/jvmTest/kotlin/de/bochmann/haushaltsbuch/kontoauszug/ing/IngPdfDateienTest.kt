@@ -3,6 +3,7 @@ package de.bochmann.haushaltsbuch.kontoauszug.ing
 import de.bochmann.haushaltsbuch.kontoauszug.Grund
 import de.bochmann.haushaltsbuch.kontoauszug.Kontoauszugleser
 import de.bochmann.haushaltsbuch.kontoauszug.Leseergebnis
+import de.bochmann.haushaltsbuch.kontoauszug.grund
 import de.bochmann.haushaltsbuch.kontoauszug.lesen.PdfErzeuger
 import de.bochmann.haushaltsbuch.kontoauszug.lesen.PdfVorlage
 import kotlin.test.Test
@@ -45,20 +46,20 @@ class IngPdfDateienTest {
 	@Test
 	fun mitPasswort() {
 		assertEquals(
-			Leseergebnis.NichtGelesen(Grund.PASSWORT),
-			lesen(IngKontoauszugPdfLeserTest.Beispiele.november(), passwort = "geheim"),
+			Grund.PASSWORT,
+			lesen(IngKontoauszugPdfLeserTest.Beispiele.november(), passwort = "geheim").grund(),
 		)
 	}
 
 	@Test
 	fun kaputtOderFremd() {
 		assertEquals(
-			Leseergebnis.NichtGelesen(Grund.NICHT_LESBAR),
-			Kontoauszugleser.lesen("auszug.pdf", "%PDF-1.7\nkaputt".encodeToByteArray()),
+			Grund.NICHT_LESBAR,
+			Kontoauszugleser.lesen("auszug.pdf", "%PDF-1.7\nkaputt".encodeToByteArray()).grund(),
 		)
 		assertEquals(
-			Leseergebnis.NichtGelesen(Grund.UNBEKANNTES_FORMAT),
-			lesen(PdfVorlage(listOf(listOf(PdfVorlage.Text("Rechnung", 70.0, 100.0))))),
+			Grund.UNBEKANNTES_FORMAT,
+			lesen(PdfVorlage(listOf(listOf(PdfVorlage.Text("Rechnung", 70.0, 100.0))))).grund(),
 		)
 	}
 }

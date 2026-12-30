@@ -23,6 +23,7 @@ class AufrufAusJavaTest {
 			case Leseergebnis.NichtGelesen nichtGelesen -> nichtGelesen.getGrund();
 		};
 		assertEquals(Grund.UNBEKANNTES_FORMAT, grund);
+		assertEquals("Kein Leser erkennt die Datei als CSV.", ((Leseergebnis.NichtGelesen) ergebnis).getMeldung());
 	}
 
 	@Test

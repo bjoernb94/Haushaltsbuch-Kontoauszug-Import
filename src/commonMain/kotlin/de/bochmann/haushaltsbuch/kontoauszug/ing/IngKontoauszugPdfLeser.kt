@@ -14,6 +14,7 @@ import de.bochmann.haushaltsbuch.kontoauszug.lesen.Pdfseite
 import de.bochmann.haushaltsbuch.kontoauszug.lesen.Pdfzeile
 import de.bochmann.haushaltsbuch.kontoauszug.lesen.Text
 import de.bochmann.haushaltsbuch.kontoauszug.lesen.Textstueck
+import de.bochmann.haushaltsbuch.kontoauszug.lesen.aufSeite
 import de.bochmann.haushaltsbuch.kontoauszug.lesen.nichtLesbar
 import kotlin.math.abs
 
@@ -81,8 +82,8 @@ internal object IngKontoauszugPdfLeser : Leser {
 
 		val buchungen = mutableListOf<Gelesen>()
 		var ende = false
-		for (seite in seiten) {
-			ende = buchungen(seite, buchungen)
+		for ((index, seite) in seiten.withIndex()) {
+			ende = aufSeite(index + 1) { buchungen(seite, buchungen) }
 			if (ende) break
 		}
 		if (!ende) nichtLesbar("Das Ende der Buchungen fehlt.")

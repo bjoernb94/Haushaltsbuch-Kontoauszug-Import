@@ -11,6 +11,8 @@ import de.bochmann.haushaltsbuch.kontoauszug.Kontoauszugleser
 import de.bochmann.haushaltsbuch.kontoauszug.Leseergebnis
 import de.bochmann.haushaltsbuch.kontoauszug.Leserverzeichnis
 import de.bochmann.haushaltsbuch.kontoauszug.Zeitraum
+import de.bochmann.haushaltsbuch.kontoauszug.grund
+import de.bochmann.haushaltsbuch.kontoauszug.meldung
 import de.bochmann.haushaltsbuch.kontoauszug.ing.IngPdfVorlagen.Posten
 import de.bochmann.haushaltsbuch.kontoauszug.lesen.PdfVorlage
 import kotlin.test.Test
@@ -25,8 +27,6 @@ class IngKontoauszugPdfLeserTest {
 		check(ergebnis is Leseergebnis.Gelesen) { ergebnis.toString() }
 		return ergebnis.kontoauszug
 	}
-
-	private val nichtLesbar = Leseergebnis.NichtGelesen(Grund.NICHT_LESBAR)
 
 	@Test
 	fun monatlicherKontoauszug() {
@@ -74,13 +74,32 @@ class IngKontoauszugPdfLeserTest {
 		val gut = Posten("02.11.2026", "Lastschrift", "Muster AG", "-1,00")
 
 		assertEquals(Leseergebnis.Gelesen::class, lesen(IngPdfVorlagen.kontoauszug(listOf(gut)))::class)
-		assertEquals(nichtLesbar, lesen(IngPdfVorlagen.kontoauszug(listOf(gut), ende = false)))
-		assertEquals(nichtLesbar, lesen(IngPdfVorlagen.kontoauszug(listOf(gut), alterSaldo = "1,00 Dollar")))
-		assertEquals(nichtLesbar, lesen(IngPdfVorlagen.kontoauszug(listOf(gut.copy(betrag = "-1,0x")))))
-		assertEquals(nichtLesbar, lesen(IngPdfVorlagen.kontoauszug(listOf(gut.copy(buchung = "31.11.2026")))))
+		assertEquals(Grund.NICHT_LESBAR, lesen(IngPdfVorlagen.kontoauszug(listOf(gut), ende = false)).grund())
 		assertEquals(
-			nichtLesbar,
-			lesen(IngPdfVorlagen.kontoauszug(listOf(gut.copy(buchung = "03.11.2026"), gut))),
+			Grund.NICHT_LESBAR,
+			lesen(IngPdfVorlagen.kontoauszug(listOf(gut), alterSaldo = "1,00 Dollar")).grund(),
+		)
+		assertEquals(Grund.NICHT_LESBAR, lesen(IngPdfVorlagen.kontoauszug(listOf(gut.copy(betrag = "-1,0x")))).grund())
+		assertEquals(
+			Grund.NICHT_LESBAR,
+			lesen(IngPdfVorlagen.kontoauszug(listOf(gut.copy(buchung = "31.11.2026")))).grund(),
+		)
+		assertEquals(
+			Grund.NICHT_LESBAR,
+			lesen(IngPdfVorlagen.kontoauszug(listOf(gut.copy(buchung = "03.11.2026"), gut))).grund(),
+		)
+	}
+
+	@Test
+	fun meldungNenntDieSeite() {
+		val gut = Posten("02.11.2026", "Lastschrift", "Muster AG", "-1,00")
+		val kaputt = listOf(gut, gut, gut, gut.copy(betrag = "-1,0x"))
+
+		assertEquals("Seite 2: Ein Betrag ist kein Betrag.", lesen(IngPdfVorlagen.kontoauszug(kaputt)).meldung())
+		// Der Kopf ist keine Seite der Tabelle.
+		assertEquals(
+			"Die Währung eines Saldos ist unbekannt.",
+			lesen(IngPdfVorlagen.kontoauszug(listOf(gut), alterSaldo = "1,00 Dollar")).meldung(),
 		)
 	}
 

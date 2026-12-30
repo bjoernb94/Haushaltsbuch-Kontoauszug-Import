@@ -6,8 +6,14 @@ public sealed interface Leseergebnis {
 	/** Die Datei wurde gelesen. */
 	public data class Gelesen(val kontoauszug: Kontoauszug) : Leseergebnis
 
-	/** Die Datei wurde nicht gelesen. */
-	public data class NichtGelesen(val grund: Grund) : Leseergebnis
+	/**
+	 * Die Datei wurde nicht gelesen.
+	 *
+	 * @property meldung warum genau, auf Deutsch, etwa „Seite 2: Eine Zeile der Tabelle ist unbekannt.“ Für Logs
+	 *   und die Fehlersuche, nicht für Nutzer; sie enthält keine Inhalte der Datei, also weder IBAN noch Namen noch
+	 *   Beträge.
+	 */
+	public data class NichtGelesen(val grund: Grund, val meldung: String) : Leseergebnis
 }
 
 /** Warum eine Datei nicht gelesen wurde. */

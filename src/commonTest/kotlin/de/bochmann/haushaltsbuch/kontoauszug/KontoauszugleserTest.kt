@@ -11,7 +11,10 @@ class KontoauszugleserTest {
 
 	@Test
 	fun ohneLeserIstJedesFormatUnbekannt() {
-		assertEquals(Leseergebnis.NichtGelesen(Grund.UNBEKANNTES_FORMAT), Kontoauszugleser.lesen(csv, emptyList()))
+		assertEquals(
+			Leseergebnis.NichtGelesen(Grund.UNBEKANNTES_FORMAT, "Kein Leser erkennt die Datei als CSV."),
+			Kontoauszugleser.lesen(csv, emptyList()),
+		)
 	}
 
 	@Test
@@ -32,30 +35,33 @@ class KontoauszugleserTest {
 	fun keinLeserErkenntDieDatei() {
 		val leser = listOf(TestLeser(Bank.ING, Dateiformat.CSV, kennung = "Buchungstag"))
 
-		assertEquals(Leseergebnis.NichtGelesen(Grund.UNBEKANNTES_FORMAT), Kontoauszugleser.lesen(csv, leser))
+		assertEquals(Grund.UNBEKANNTES_FORMAT, Kontoauszugleser.lesen(csv, leser).grund())
 	}
 
 	@Test
 	fun dateinameBestimmtNichtDasFormat() {
 		assertEquals(
-			Leseergebnis.NichtGelesen(Grund.UNBEKANNTES_FORMAT),
+			Leseergebnis.NichtGelesen(Grund.UNBEKANNTES_FORMAT, "Die Datei ist weder PDF noch CSV noch camt.053."),
 			Kontoauszugleser.lesen("auszug.csv", byteArrayOf(0, 1, 2, 3)),
 		)
 	}
 
 	@Test
-	fun grundAusDemLeser() {
+	fun grundUndMeldungAusDemLeser() {
 		val leser = listOf(
 			TestLeser(Bank.ING, Dateiformat.CSV, fehler = NichtLesbarException(Grund.PASSWORT, "Passwort")),
 		)
 
-		assertEquals(Leseergebnis.NichtGelesen(Grund.PASSWORT), Kontoauszugleser.lesen(csv, leser))
+		assertEquals(Leseergebnis.NichtGelesen(Grund.PASSWORT, "Passwort"), Kontoauszugleser.lesen(csv, leser))
 	}
 
 	@Test
-	fun fehlerBeimLesenWirdNichtLesbar() {
-		val leser = listOf(TestLeser(Bank.ING, Dateiformat.CSV, fehler = IllegalStateException("kaputt")))
+	fun fehlerBeimLesenWirdNichtLesbarOhneSeineMeldung() {
+		val leser = listOf(TestLeser(Bank.ING, Dateiformat.CSV, fehler = IllegalStateException("IBAN DE02…")))
 
-		assertEquals(Leseergebnis.NichtGelesen(Grund.NICHT_LESBAR), Kontoauszugleser.lesen(csv, leser))
+		assertEquals(
+			Leseergebnis.NichtGelesen(Grund.NICHT_LESBAR, "Unerwarteter Fehler beim Lesen: IllegalStateException."),
+			Kontoauszugleser.lesen(csv, leser),
+		)
 	}
 }

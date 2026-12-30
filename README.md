@@ -46,6 +46,10 @@ switch (ergebnis) {
   - `ZU_UMFANGREICH`: Die Datei übersteigt eine Grenze beim Lesen; sie lässt sich aufteilen oder für einen kürzeren
     Zeitraum neu exportieren.
 
+  Dazu nennt `meldung` auf Deutsch, woran es genau lag, bei PDFs mit der Seite, etwa „Seite 2: Eine Zeile der
+  Tabelle ist unbekannt.“ Sie ist für Logs und die Fehlersuche gedacht, nicht für Nutzer, und enthält keine Inhalte
+  der Datei: weder IBAN noch Namen noch Beträge. Von einer unerwarteten Exception steht nur die Klasse darin.
+
   Grenzen für PDFs, damit eine präparierte Datei den Speicher nicht sprengt (`Pdfgrenzen` in `src/jvmMain`):
   höchstens 500 Seiten, geprüft vor dem Auslesen; je Datenstrom entpackt höchstens 64 MB, alle zusammen 256 MB;
   höchstens 20.000 Zeichen je Seite und 1 Mio. Textstücke; der Stream-Cache von PDFBox (etwa für entschlüsselte
@@ -127,7 +131,9 @@ die Tests machen daraus mit PDFBox echte PDFs.
   Saldo`, der Zeitraum ist der Monat aus dem Titel („Kontoauszug November 2026“); ohne Monat reicht er von der ersten
   bis zur letzten Buchung. Der Buchungstext ist fett und steht vor dem Namen, er wird nicht gelesen. Die Zeilen
   `Mandat:` und `Referenz:` gehören nicht zum Verwendungszweck, wie in der CSV. Name und Verwendungszweck
-  stimmen mit der CSV überein, mit denselben Leerzeichen.
+  stimmen mit der CSV überein, mit denselben Leerzeichen. Weicht die Valuta vom Buchungsdatum ab, steht hinter dem
+  Betrag hochgestellt eine Fußnote (`-100,00¹`); PDFBox hängt sie ohne Lücke an. Das Auslesen trennt darum auch an
+  einem Wechsel der Schriftgröße, und der Leser übergeht kleine Ziffern am rechten Rand der Betragsspalte.
 - In der Umsatzanzeige als PDF hängt die ING die Stücke von Name und Verwendungszweck ohne Leerzeichen aneinander,
   auch wo eines war: aus „HANNOVER DE KAUFUMSATZ 21.12“ in der CSV wird „HANNOVER DEKAUFUMSATZ21.12“. In der PDF
   steht jede Zeile als ein Text ohne Lücken, die Grenzen der Stücke lassen sich nicht wiederfinden. Der Text bleibt,

@@ -11,6 +11,7 @@ import de.bochmann.haushaltsbuch.kontoauszug.Kontoauszugleser
 import de.bochmann.haushaltsbuch.kontoauszug.Leseergebnis
 import de.bochmann.haushaltsbuch.kontoauszug.Leserverzeichnis
 import de.bochmann.haushaltsbuch.kontoauszug.Zeitraum
+import de.bochmann.haushaltsbuch.kontoauszug.grund
 import de.bochmann.haushaltsbuch.kontoauszug.ing.IngPdfVorlagen.Umsatz
 import de.bochmann.haushaltsbuch.kontoauszug.lesen.PdfVorlage
 import kotlin.test.Test
@@ -26,8 +27,6 @@ class IngUmsatzanzeigePdfLeserTest {
 		check(ergebnis is Leseergebnis.Gelesen) { ergebnis.toString() }
 		return ergebnis.kontoauszug
 	}
-
-	private val nichtLesbar = Leseergebnis.NichtGelesen(Grund.NICHT_LESBAR)
 
 	@Test
 	fun girokontoMitSaldo() {
@@ -112,8 +111,8 @@ class IngUmsatzanzeigePdfLeserTest {
 	@Test
 	fun andereBankIstUnbekannt() {
 		assertEquals(
-			Leseergebnis.NichtGelesen(Grund.UNBEKANNTES_FORMAT),
-			lesen(IngPdfVorlagen.umsatzanzeige(emptyList(), bank = "Andere Bank")),
+			Grund.UNBEKANNTES_FORMAT,
+			lesen(IngPdfVorlagen.umsatzanzeige(emptyList(), bank = "Andere Bank")).grund(),
 		)
 	}
 
@@ -131,15 +130,15 @@ class IngUmsatzanzeigePdfLeserTest {
 			)
 
 		assertEquals(Leseergebnis.Gelesen::class, mit(gut)::class)
-		assertEquals(nichtLesbar, mit(gut, transaktionen = "2"))
-		assertEquals(nichtLesbar, mit(gut, transaktionen = "viele"))
-		assertEquals(nichtLesbar, mit(gut, sortierung = "- / Betrag absteigend"))
-		assertEquals(nichtLesbar, mit(gut.copy(betrag = "-1,00 USD")))
-		assertEquals(nichtLesbar, mit(gut.copy(saldo = "99,0x €")))
-		assertEquals(nichtLesbar, mit(gut.copy(buchung = "31.11.2026")))
+		assertEquals(Grund.NICHT_LESBAR, mit(gut, transaktionen = "2").grund())
+		assertEquals(Grund.NICHT_LESBAR, mit(gut, transaktionen = "viele").grund())
+		assertEquals(Grund.NICHT_LESBAR, mit(gut, sortierung = "- / Betrag absteigend").grund())
+		assertEquals(Grund.NICHT_LESBAR, mit(gut.copy(betrag = "-1,00 USD")).grund())
+		assertEquals(Grund.NICHT_LESBAR, mit(gut.copy(saldo = "99,0x €")).grund())
+		assertEquals(Grund.NICHT_LESBAR, mit(gut.copy(buchung = "31.11.2026")).grund())
 		assertEquals(
-			nichtLesbar,
-			mit(gut.copy(buchung = "02.11.2026"), gut.copy(buchung = "03.11.2026")),
+			Grund.NICHT_LESBAR,
+			mit(gut.copy(buchung = "02.11.2026"), gut.copy(buchung = "03.11.2026")).grund(),
 		)
 	}
 
