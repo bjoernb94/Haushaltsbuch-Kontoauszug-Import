@@ -103,7 +103,46 @@ class IngCsvLeserTest {
 			),
 		)
 
-		assertEquals(Buchung(Datum(2026, 11, 1), Betrag(-100, 2), "Muster AG", "Gehalt"), auszug.buchungen.single())
+		assertEquals(
+			Buchung(
+				Datum(2026, 11, 1), Betrag(-100, 2), "Muster AG", "Gehalt",
+				// Ohne die Spalte Referenz bleibt sie leer.
+				buchungstext = "Gehalt/Rente", mandat = null, referenz = null, gegenIban = null,
+			),
+			auszug.buchungen.single(),
+		)
+	}
+
+	@Test
+	fun buchungstextUndReferenz() {
+		val auszug = gelesen(
+			datei(
+				"02.11.2026;02.11.2026;Stadtwerke;Lastschrift;Abschlag; AB000000-E00000001 ;98,00;EUR;-1,00;EUR",
+				"01.11.2026;01.11.2026;Muster AG;;Gehalt;;99,00;EUR;-1,00;EUR",
+			),
+		)
+
+		assertEquals(listOf("Gehalt", "Abschlag"), auszug.buchungen.map { it.verwendungszweck })
+		assertEquals(listOf(null, "Lastschrift"), auszug.buchungen.map { it.buchungstext })
+		assertEquals(listOf(null, "AB000000-E00000001"), auszug.buchungen.map { it.referenz })
+		assertEquals(listOf(null, null), auszug.buchungen.map { it.mandat })
+		assertEquals(listOf(null, null), auszug.buchungen.map { it.gegenIban })
+	}
+
+	@Test
+	fun ohneSpaltenBuchungstextUndReferenz() {
+		val auszug = gelesen(
+			datei(
+				"01.11.2026;01.11.2026;Muster AG;Gehalt;99,00;EUR;-1,00;EUR",
+				spalten = "Buchung;Wertstellungsdatum;Auftraggeber/Empfänger;Verwendungszweck;" +
+					"Saldo;Währung;Betrag;Währung",
+			),
+		)
+
+		val buchung = auszug.buchungen.single()
+		assertEquals("Gehalt", buchung.verwendungszweck)
+		assertEquals(null, buchung.buchungstext)
+		assertEquals(null, buchung.referenz)
 	}
 
 	@Test

@@ -57,8 +57,14 @@ class IngUmsatzanzeigePdfLeserTest {
 		assertEquals(Betrag(0, 2), auszug.anfangssaldo)
 		assertEquals(
 			listOf(
-				Buchung(Datum(2025, 12, 30), Betrag(500000, 2), "Erika Mustermann", null),
-				Buchung(Datum(2025, 12, 31), Betrag(1234, 2), null, null),
+				Buchung(
+					Datum(2025, 12, 30), Betrag(500000, 2), "Erika Mustermann", null,
+					buchungstext = "Überweisung", mandat = null, referenz = null, gegenIban = null,
+				),
+				Buchung(
+					Datum(2025, 12, 31), Betrag(1234, 2), null, null,
+					buchungstext = "Abschluss", mandat = null, referenz = null, gegenIban = null,
+				),
 			),
 			auszug.buchungen,
 		)
@@ -89,6 +95,27 @@ class IngUmsatzanzeigePdfLeserTest {
 		)
 
 		assertEquals("Erste Zeile zweite Zeile", auszug.buchungen.single().verwendungszweck)
+		assertEquals("Gutschrift", auszug.buchungen.single().buchungstext)
+	}
+
+	@Test
+	fun buchungstextWieInDerCsv() {
+		val auszug = gelesen(
+			IngPdfVorlagen.umsatzanzeige(
+				listOf(
+					Umsatz("02.11.2026", "Muster AG", null, "+1,00 €", "2,00 €", zweck = listOf("Ohne Buchungstext")),
+					Umsatz("01.11.2026", "Erika Mustermann", "Dauerauftrag / Terminueberweisung", "+1,00 €", "1,00 €"),
+				),
+			),
+		)
+
+		assertEquals(listOf("Dauerauftrag / Terminueberweisung", null), auszug.buchungen.map { it.buchungstext })
+		assertEquals(listOf(null, "Ohne Buchungstext"), auszug.buchungen.map { it.verwendungszweck })
+		// Mandat, Referenz und IBAN der Gegenseite nennt die Umsatzanzeige nicht.
+		assertEquals(
+			listOf(null),
+			auszug.buchungen.flatMap { listOf(it.mandat, it.referenz, it.gegenIban) }.distinct(),
+		)
 	}
 
 	@Test
@@ -179,14 +206,22 @@ class IngUmsatzanzeigePdfLeserTest {
 					Betrag(-420, 2),
 					"VISA BAECKEREI SCHOENBROT",
 					"NR XXXX 1234 MUSTERSTADT DEKAUFUMSATZ31.10 4.20123456ARN00000000000000000000000Apple Pay",
+					buchungstext = "Lastschrift", mandat = null, referenz = null, gegenIban = null,
 				),
-				Buchung(Datum(2026, 11, 15), Betrag(-245, 2), null, null),
-				Buchung(Datum(2026, 11, 15), Betrag(200000, 2), "Muster AG", "Gehalt November"),
+				Buchung(
+					Datum(2026, 11, 15), Betrag(-245, 2), null, null,
+					buchungstext = "Abschluss", mandat = null, referenz = null, gegenIban = null,
+				),
+				Buchung(
+					Datum(2026, 11, 15), Betrag(200000, 2), "Muster AG", "Gehalt November",
+					buchungstext = "Gehalt/Rente", mandat = null, referenz = null, gegenIban = null,
+				),
 				Buchung(
 					Datum(2026, 11, 20),
 					Betrag(-1299, 2),
 					"PayPal Europe S.a.r.l. et Cie S.C.A",
 					"1000000000001/PP.1234.PP/. Musterladen GmbH, Ihr Einkauf bei MusterladenGmbH",
+					buchungstext = "Lastschrift", mandat = null, referenz = null, gegenIban = null,
 				),
 			),
 		)

@@ -28,7 +28,11 @@ import kotlin.math.abs
  * 1. Buchungsdatum, fett der Buchungstext, danach der Name der Gegenseite und der Betrag, etwa `-845,00`.
  * 2. Valuta und die erste Zeile des Verwendungszwecks.
  * 3. Der Rest des Verwendungszwecks, dann `Mandat:` und `Referenz:`. Diese beiden gehören nicht zum
- *    Verwendungszweck, wie in der CSV der Umsatzanzeige.
+ *    Verwendungszweck, wie in der CSV der Umsatzanzeige, sondern werden [Buchung.mandat] und [Buchung.referenz].
+ *
+ * Den Buchungstext kürzt der Kontoauszug teils ab („Dauerauftrag/Terminueberw.“). Bekannte Kürzel werden zur
+ * Schreibweise der Umsatzanzeige ([BUCHUNGSTEXTE]), damit eine Buchung in allen Formaten denselben Buchungstext hat.
+ * Unbekannte bleiben, wie sie dastehen.
  *
  * Weicht die Valuta vom Buchungsdatum ab, steht hinter dem Betrag hochgestellt und kleiner eine Fußnote, etwa `1`.
  * Sie gehört nicht zum Betrag und wird übergangen.
@@ -64,8 +68,17 @@ internal object IngKontoauszugPdfLeser : Leser {
 		"Juli", "August", "September", "Oktober", "November", "Dezember",
 	)
 
-	/** Zeilen nach dem Verwendungszweck, die nicht zu ihm gehören. */
-	private val OHNE = listOf("Mandat:", "Referenz:")
+	private const val MANDAT = "Mandat:"
+	private const val REFERENZ = "Referenz:"
+
+	/**
+	 * Buchungstexte, die der Kontoauszug anders schreibt als CSV und PDF der Umsatzanzeige, mit der Schreibweise dort.
+	 * Verglichen an Kontoauszug und Umsatzanzeige derselben Buchungen, Stand Dezember 2026.
+	 */
+	private val BUCHUNGSTEXTE = mapOf(
+		"Dauerauftrag/Terminueberw." to "Dauerauftrag / Terminueberweisung",
+		"Zins/Dividende WP" to "Zins / Dividende WP",
+	)
 
 	override fun erkennt(datei: Datei): Boolean {
 		val seite = datei.pdf.seiten.firstOrNull() ?: return false
@@ -134,8 +147,10 @@ internal object IngKontoauszugPdfLeser : Leser {
 				datum != null && betrag != null -> buchungen += Gelesen(
 					buchungsdatum = datum,
 					betrag = betrag,
-					// Fett ist der Buchungstext, er steht nicht im Kontoauszug.
+					// Fett ist der Buchungstext, danach der Name.
 					name = Text.bereinigt(text.filterNot { it.fett }.joinToString(" ") { it.text }),
+					buchungstext = Text.bereinigt(text.filter { it.fett }.joinToString(" ") { it.text })
+						?.let { BUCHUNGSTEXTE[it] ?: it },
 				)
 				letzte == null -> nichtLesbar("Vor der ersten Buchung steht eine unbekannte Zeile.")
 				betrag != null || text.size + (if (datum != null) 1 else 0) != zeile.stuecke.size ->
@@ -145,7 +160,18 @@ internal object IngKontoauszugPdfLeser : Leser {
 				else -> {
 					if (datum != null) letzte.valuta = true
 					val zweck = text.joinToString(" ") { it.text }
-					if (OHNE.none { zweck.trim().startsWith(it) }) letzte.verwendungszweck += zweck
+					val angabe = zweck.trim()
+					when {
+						angabe.startsWith(MANDAT) -> {
+							if (letzte.mandat != null) nichtLesbar("Eine Buchung hat zwei Mandate.")
+							letzte.mandat = Text.bereinigt(angabe.removePrefix(MANDAT))
+						}
+						angabe.startsWith(REFERENZ) -> {
+							if (letzte.referenz != null) nichtLesbar("Eine Buchung hat zwei Referenzen.")
+							letzte.referenz = Text.bereinigt(angabe.removePrefix(REFERENZ))
+						}
+						else -> letzte.verwendungszweck += zweck
+					}
 				}
 			}
 		}
@@ -173,8 +199,10 @@ internal object IngKontoauszugPdfLeser : Leser {
 	}
 
 	/** Eine Buchung, wie sie gelesen wird. */
-	private class Gelesen(val buchungsdatum: Datum, val betrag: Betrag, val name: String?) {
+	private class Gelesen(val buchungsdatum: Datum, val betrag: Betrag, val name: String?, val buchungstext: String?) {
 		var valuta = false
+		var mandat: String? = null
+		var referenz: String? = null
 		val verwendungszweck = mutableListOf<String>()
 
 		fun buchung(): Buchung = Buchung(
@@ -182,6 +210,11 @@ internal object IngKontoauszugPdfLeser : Leser {
 			betrag = betrag,
 			name = name,
 			verwendungszweck = Text.bereinigt(verwendungszweck.joinToString(" ")),
+			buchungstext = buchungstext,
+			mandat = mandat,
+			referenz = referenz,
+			// Der Kontoauszug nennt die IBAN der Gegenseite nicht.
+			gegenIban = null,
 		)
 	}
 

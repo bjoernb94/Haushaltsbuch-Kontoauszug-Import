@@ -29,6 +29,8 @@ import kotlin.math.abs
  * 2. Wertstellungsdatum und Buchungstext.
  * 3. Verwendungszweck auf beliebig vielen Zeilen, danach die Notiz, die sich davon nicht unterscheiden lässt.
  *
+ * Der Buchungstext ist geschrieben wie in der CSV. Mandat, Referenz und IBAN der Gegenseite nennt die PDF nicht.
+ *
  * Die ING setzt den Verwendungszweck aus Stücken zusammen, hier ohne Leerzeichen dazwischen, auch wo eines war
  * („SebastianMeyer“). Er bleibt, wie er dasteht: Ob ein Leerzeichen fehlt, steht nicht in der PDF.
  *
@@ -100,8 +102,11 @@ internal object IngUmsatzanzeigePdfLeser : Leser {
 					name = Text.bereinigt(spalten.text(zeile)),
 				)
 				letzte == null -> nichtLesbar("Vor der ersten Buchung steht eine unbekannte Zeile.")
-				// Die zweite Zeile: Wertstellungsdatum und Buchungstext; beides steht nicht im Kontoauszug.
-				datum != null && !letzte.wertstellung -> letzte.wertstellung = true
+				// Die zweite Zeile: Wertstellungsdatum und Buchungstext; die Wertstellung steht nicht im Kontoauszug.
+				datum != null && !letzte.wertstellung -> {
+					letzte.wertstellung = true
+					letzte.buchungstext = Text.bereinigt(spalten.text(zeile))
+				}
 				datum == null && betrag == null && zeile.stuecke.all { spalten.istText(it) } ->
 					letzte.verwendungszweck += spalten.text(zeile)
 				else -> nichtLesbar("Eine Zeile der Tabelle ist unbekannt.")
@@ -137,6 +142,7 @@ internal object IngUmsatzanzeigePdfLeser : Leser {
 		val name: String?,
 	) {
 		var wertstellung = false
+		var buchungstext: String? = null
 		val verwendungszweck = mutableListOf<String>()
 		val waehrungen: List<String> get() = listOfNotNull(betrag.second, saldo?.second)
 
@@ -146,6 +152,10 @@ internal object IngUmsatzanzeigePdfLeser : Leser {
 				betrag = betrag.first,
 				name = name,
 				verwendungszweck = Text.bereinigt(verwendungszweck.joinToString(" ")),
+				buchungstext = buchungstext,
+				mandat = null,
+				referenz = null,
+				gegenIban = null,
 			),
 			saldo?.first,
 		)
