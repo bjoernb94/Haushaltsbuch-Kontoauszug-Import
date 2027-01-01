@@ -16,7 +16,7 @@ internal object IngPdfVorlagen {
 	data class Umsatz(
 		val buchung: String,
 		val name: String?,
-		val buchungstext: String,
+		val buchungstext: String?,
 		val betrag: String,
 		val saldo: String? = null,
 		val zweck: List<String> = emptyList(),
@@ -110,7 +110,7 @@ internal object IngPdfVorlagen {
 				umsatz.saldo?.let { Text(it, 469.0, y, rechtsbuendig = true) },
 				Text(umsatz.betrag, 547.0, y, rechtsbuendig = true),
 				Text(umsatz.buchung, 47.0, y + 9),
-				Text(umsatz.buchungstext, 125.0, y + 9),
+				umsatz.buchungstext?.let { Text(it, 125.0, y + 9) },
 			)
 			var zeile = 2
 			umsatz.zweck.forEachIndexed { j, text ->
@@ -142,6 +142,8 @@ internal object IngPdfVorlagen {
 		val valuta: String = buchung,
 		/** Hochgestellt direkt hinter dem Betrag, etwa `1`, wenn die Valuta vom Buchungsdatum abweicht. */
 		val fussnote: String? = null,
+		/** So viele Zeilen aus Verwendungszweck, Mandat und Referenz stehen noch auf der Seite, der Rest danach. */
+		val umbruchNach: Int? = null,
 	)
 
 	/**
@@ -158,7 +160,7 @@ internal object IngPdfVorlagen {
 		proSeite: Int = 3,
 		ende: Boolean = true,
 	): PdfVorlage {
-		val seitenzahl = (posten.size + proSeite - 1) / proSeite + 1
+		val seitenzahl = (posten.size + proSeite - 1) / proSeite + 1 + posten.count { it.umbruchNach != null }
 		val seiten = mutableListOf<MutableList<Text>>()
 		var y = 0.0
 
@@ -226,9 +228,14 @@ internal object IngPdfVorlagen {
 			)
 			val zeilen = p.zweck + listOfNotNull(p.mandat?.let { "Mandat: $it" }, p.referenz?.let { "Referenz: $it" })
 			var unten = y + 11.7
+			var oben = y + 11.7
 			zeilen.forEachIndexed { j, text ->
-				unten = y + 11.7 + j * 12.3
-				seite += Text(text, 141.6, unten, 10.0)
+				if (j == p.umbruchNach) {
+					neueSeite()
+					oben = y - 12.3 * j
+				}
+				unten = oben + j * 12.3
+				seiten.last() += Text(text, 141.6, unten, 10.0)
 			}
 			y = unten + 18.6
 		}

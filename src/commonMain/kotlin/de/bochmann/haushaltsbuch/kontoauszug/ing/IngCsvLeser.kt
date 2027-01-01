@@ -19,6 +19,8 @@ import de.bochmann.haushaltsbuch.kontoauszug.lesen.nichtLesbar
  * Spaltenzeile ab `Buchung;` und je Buchung eine Zeile. Zeichensatz ISO-8859-1, Trennzeichen `;`.
  *
  * - Die Spalten werden über ihre Namen gefunden, nicht über ihre Position. Ohne Saldo fehlen `Saldo;Währung`.
+ * - `Buchungstext` und `Referenz` fehlen in älteren Exporten, die Angaben sind dann `null`. Mandat und IBAN der
+ *   Gegenseite nennt die CSV nicht.
  * - Salden, Zeitraum und Sortierung wie in [IngUmsatzanzeige].
  * - Den Verwendungszweck verbindet die ING aus Stücken von 35 Zeichen mit einem Leerzeichen, auch mitten im Wort.
  *   Das Leerzeichen bleibt, weil sich ein eingefügtes nicht sicher von einem echten unterscheiden lässt.
@@ -34,6 +36,8 @@ internal object IngCsvLeser : Leser {
 	private const val SPALTE_BUCHUNG = "Buchung"
 	private const val SPALTE_NAME = "Auftraggeber/Empfänger"
 	private const val SPALTE_VERWENDUNGSZWECK = "Verwendungszweck"
+	private const val SPALTE_BUCHUNGSTEXT = "Buchungstext"
+	private const val SPALTE_REFERENZ = "Referenz"
 	private const val SPALTE_SALDO = "Saldo"
 	private const val SPALTE_BETRAG = "Betrag"
 	private const val SPALTE_WAEHRUNG = "Währung"
@@ -93,9 +97,11 @@ internal object IngCsvLeser : Leser {
 		private val buchung = pflicht(namen, SPALTE_BUCHUNG)
 		private val name = pflicht(namen, SPALTE_NAME)
 		private val verwendungszweck = pflicht(namen, SPALTE_VERWENDUNGSZWECK)
+		private val buchungstext = wahlweise(namen, SPALTE_BUCHUNGSTEXT)
+		private val referenz = wahlweise(namen, SPALTE_REFERENZ)
 		private val betrag = pflicht(namen, SPALTE_BETRAG)
 		private val betragWaehrung = waehrungNach(namen, betrag)
-		private val saldo = namen.indexOf(SPALTE_SALDO).takeIf { it >= 0 }
+		private val saldo = wahlweise(namen, SPALTE_SALDO)
 		private val saldoWaehrung = saldo?.let { waehrungNach(namen, it) }
 
 		fun zeile(felder: List<String>, nummer: Int): Zeile {
@@ -106,6 +112,11 @@ internal object IngCsvLeser : Leser {
 				betrag = betrag(felder[betrag], nummer),
 				name = Text.bereinigt(felder[name]),
 				verwendungszweck = Text.bereinigt(felder[verwendungszweck]),
+				buchungstext = buchungstext?.let { Text.bereinigt(felder[it]) },
+				// Die CSV nennt weder Mandat noch IBAN der Gegenseite.
+				mandat = null,
+				referenz = referenz?.let { Text.bereinigt(felder[it]) },
+				gegenIban = null,
 			)
 			return Zeile(
 				buchung = buchung,
@@ -119,7 +130,10 @@ internal object IngCsvLeser : Leser {
 
 		private companion object {
 			fun pflicht(namen: List<String>, spalte: String): Int =
-				namen.indexOf(spalte).takeIf { it >= 0 } ?: nichtLesbar("Eine Spalte fehlt: $spalte.")
+				wahlweise(namen, spalte) ?: nichtLesbar("Eine Spalte fehlt: $spalte.")
+
+			/** Eine Spalte, die ältere Exporte oder Exporte ohne Saldo nicht haben. */
+			fun wahlweise(namen: List<String>, spalte: String): Int? = namen.indexOf(spalte).takeIf { it >= 0 }
 
 			fun waehrungNach(namen: List<String>, spalte: Int): Int =
 				(spalte + 1).takeIf { namen.getOrNull(it) == SPALTE_WAEHRUNG }

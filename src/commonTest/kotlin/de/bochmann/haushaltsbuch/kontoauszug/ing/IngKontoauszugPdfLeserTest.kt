@@ -39,6 +39,67 @@ class IngKontoauszugPdfLeserTest {
 	}
 
 	@Test
+	fun mandatUndReferenzUeberDenSeitenumbruch() {
+		val auszug = gelesen(
+			IngPdfVorlagen.kontoauszug(
+				listOf(
+					Posten(
+						"02.11.2026", "Lastschrift", "Stadtwerke Musterstadt GmbH", "-85,00",
+						zweck = listOf("Abschlag Strom", "Vertrag 4711"),
+						mandat = "MS0000000001",
+						referenz = "AB000000-E00000001",
+						umbruchNach = 1,
+					),
+					Posten(
+						"03.11.2026", "Lastschrift", "Muster Versicherung AG", "-12,00",
+						zweck = listOf("Beitrag 11/2026"),
+						mandat = "MV0000000002",
+						referenz = "0000000000002 PP.1234.PP PAYPAL",
+						umbruchNach = 2,
+					),
+				),
+				proSeite = 5,
+			),
+		)
+
+		assertEquals(
+			listOf(
+				Buchung(
+					Datum(2026, 11, 2), Betrag(-8500, 2), "Stadtwerke Musterstadt GmbH", "Abschlag Strom Vertrag 4711",
+					buchungstext = "Lastschrift",
+					mandat = "MS0000000001", referenz = "AB000000-E00000001", gegenIban = null,
+				),
+				Buchung(
+					Datum(2026, 11, 3), Betrag(-1200, 2), "Muster Versicherung AG", "Beitrag 11/2026",
+					buchungstext = "Lastschrift", mandat = "MV0000000002", referenz = "0000000000002 PP.1234.PP PAYPAL",
+					gegenIban = null,
+				),
+			),
+			auszug.buchungen,
+		)
+	}
+
+	@Test
+	fun abgekuerzteBuchungstexteWieInDerUmsatzanzeige() {
+		val auszug = gelesen(
+			IngPdfVorlagen.kontoauszug(
+				listOf(
+					Posten("02.11.2026", "Dauerauftrag/Terminueberw.", "Erika Mustermann", "-1,00"),
+					Posten("03.11.2026", "Zins/Dividende WP", "Musterfonds", "1,00"),
+					// Unbekannt, darum wie in der Datei.
+					Posten("04.11.2026", "Neue Art/abgek.", "Muster AG", "1,00"),
+				),
+			),
+		)
+
+		assertEquals(
+			listOf("Dauerauftrag / Terminueberweisung", "Zins / Dividende WP", "Neue Art/abgek."),
+			auszug.buchungen.map { it.buchungstext },
+		)
+		assertEquals(listOf("Erika Mustermann", "Musterfonds", "Muster AG"), auszug.buchungen.map { it.name })
+	}
+
+	@Test
 	fun ohneMonatImTitelReichtDerZeitraumUeberDieBuchungen() {
 		val auszug = gelesen(
 			IngPdfVorlagen.kontoauszug(
@@ -87,6 +148,14 @@ class IngKontoauszugPdfLeserTest {
 		assertEquals(
 			Grund.NICHT_LESBAR,
 			lesen(IngPdfVorlagen.kontoauszug(listOf(gut.copy(buchung = "03.11.2026"), gut))).grund(),
+		)
+		assertEquals(
+			"Seite 1: Eine Buchung hat zwei Mandate.",
+			lesen(IngPdfVorlagen.kontoauszug(listOf(gut.copy(zweck = listOf("Mandat: 1"), mandat = "2")))).meldung(),
+		)
+		assertEquals(
+			"Seite 1: Eine Buchung hat zwei Referenzen.",
+			lesen(IngPdfVorlagen.kontoauszug(listOf(gut.copy(zweck = listOf("Referenz: 1"), referenz = "2")))).meldung(),
 		)
 	}
 
@@ -143,9 +212,18 @@ class IngKontoauszugPdfLeserTest {
 		)
 
 		val MIT_FUSSNOTE = listOf(
-			Buchung(Datum(2026, 11, 2), Betrag(-2250, 2), "Muster AG", "Beitrag 4711"),
-			Buchung(Datum(2026, 11, 2), Betrag(-10000, 2), "Bargeldauszahlung", "Automat 0001"),
-			Buchung(Datum(2026, 11, 3), Betrag(100, 2), "Muster AG", null),
+			Buchung(
+				Datum(2026, 11, 2), Betrag(-2250, 2), "Muster AG", "Beitrag 4711",
+				buchungstext = "Lastschrift", mandat = null, referenz = null, gegenIban = null,
+			),
+			Buchung(
+				Datum(2026, 11, 2), Betrag(-10000, 2), "Bargeldauszahlung", "Automat 0001",
+				buchungstext = "Lastschrift", mandat = null, referenz = null, gegenIban = null,
+			),
+			Buchung(
+				Datum(2026, 11, 3), Betrag(100, 2), "Muster AG", null,
+				buchungstext = "Gutschrift", mandat = null, referenz = null, gegenIban = null,
+			),
 		)
 
 		val NOVEMBER = Kontoauszug(
@@ -157,15 +235,28 @@ class IngKontoauszugPdfLeserTest {
 			anfangssaldo = Betrag(100000, 2),
 			endsaldo = Betrag(150000, 2),
 			buchungen = listOf(
-				Buchung(Datum(2026, 11, 2), Betrag(-84500, 2), "Erika Mustermann", "Miete Musterstraße 1"),
+				Buchung(
+					Datum(2026, 11, 2), Betrag(-84500, 2), "Erika Mustermann", "Miete Musterstraße 1",
+					// Im Kontoauszug abgekürzt: „Dauerauftrag/Terminueberw.“.
+					buchungstext = "Dauerauftrag / Terminueberweisung",
+					mandat = null, referenz = null, gegenIban = null,
+				),
 				Buchung(
 					Datum(2026, 11, 2),
 					Betrag(-8500, 2),
 					"Stadtwerke Musterstadt GmbH",
 					"Abschlag Strom Vertrag 4711 Muster stadt",
+					buchungstext = "Lastschrift",
+					mandat = "MS0000000001", referenz = "AB000000-E00000001", gegenIban = null,
 				),
-				Buchung(Datum(2026, 11, 5), Betrag(-10000, 2), null, "WP-ABRECHNUNG 0000000000001 Kauf"),
-				Buchung(Datum(2026, 11, 30), Betrag(153000, 2), "Muster AG", "Lohn/Gehalt 00000001/202611"),
+				Buchung(
+					Datum(2026, 11, 5), Betrag(-10000, 2), null, "WP-ABRECHNUNG 0000000000001 Kauf",
+					buchungstext = "Wertpapierkauf", mandat = null, referenz = null, gegenIban = null,
+				),
+				Buchung(
+					Datum(2026, 11, 30), Betrag(153000, 2), "Muster AG", "Lohn/Gehalt 00000001/202611",
+					buchungstext = "Gehalt/Rente", mandat = null, referenz = null, gegenIban = null,
+				),
 			),
 		)
 	}

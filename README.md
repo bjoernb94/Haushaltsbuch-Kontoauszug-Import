@@ -78,9 +78,13 @@ switch (ergebnis) {
   | `betrag` | positiv für Einnahmen, negativ für Ausgaben |
   | `name` | Gegenseite (Empfänger oder Auftraggeber), wenn genannt |
   | `verwendungszweck` | mehrzeilige zu einer Zeile verbunden |
+  | `buchungstext` | Art der Buchung, wie die Bank sie nennt, etwa `Lastschrift`; in allen Formaten einer Bank gleich geschrieben |
+  | `mandat` | Mandatsreferenz einer SEPA-Lastschrift |
+  | `referenz` | Referenz der Buchung, etwa die Ende-zu-Ende-Referenz |
+  | `gegenIban` | IBAN der Gegenseite, ohne Leerzeichen, in Großbuchstaben |
 
-  In `name` und `verwendungszweck` werden Steuerzeichen und Leerraum zu einem Leerzeichen, Anfang und Ende
-  getrimmt; leer wird `null`.
+  Was die Datei nicht nennt, ist `null`; welche Bank und welches Format was nennt, steht unter „Banken“. In allen
+  Texten werden Steuerzeichen und Leerraum zu einem Leerzeichen, Anfang und Ende getrimmt; leer wird `null`.
 
   Vorgemerkte Umsätze liefert die Bibliothek nicht, weil sie sich bis zur Buchung noch ändern können.
 - **Betrag:** ganze Zahl in der kleinsten Einheit und Anzahl der Nachkommastellen, also `-12,34` als
@@ -115,6 +119,8 @@ abwählbar). Anonymisierte Beispiele liegen in `src/jvmTest/resources/ing`.
 - Der Zeitraum reicht von der ersten bis zur letzten Buchung, nicht über den beim Export gewählten Zeitraum (Spec
   KS-15). Ein Export ohne Buchungen ergibt einen Auszug ohne Zeitraum und Salden.
 - Die ING sortiert nach Datum absteigend, der Leser dreht das um. So bleibt die Reihenfolge eines Tages erhalten.
+- `Buchungstext` und `Referenz` kommen aus den gleichnamigen Spalten. Ältere Exporte haben sie nicht, dann sind
+  die Angaben `null`. Ein Mandat nennt die CSV nicht.
 - Den Verwendungszweck verbindet die ING aus Stücken von meist 35 Zeichen mit einem Leerzeichen, auch mitten im Wort
   („Musterl aden“). Es bleibt stehen, weil es sich nicht sicher von einem echten Leerzeichen unterscheiden lässt.
 
@@ -124,14 +130,19 @@ die Tests machen daraus mit PDFBox echte PDFs.
 
 - **Umsatzanzeige** aus dem Internetbanking, für Girokonto und Tagesgeld, mit und ohne Saldo. Inhalt, Salden,
   Zeitraum und Sortierung wie bei der CSV. Je Buchung stehen in der ersten Zeile Buchungsdatum, Name, Saldo und
-  Betrag (`-3,33 €`), in der zweiten Wertstellung und Buchungstext, danach der Verwendungszweck. Die Spalte „Notiz“
-  lässt sich nicht vom Verwendungszweck unterscheiden und hängt an ihm. Die Zahl der `Transaktionen` im Kopf muss
-  zu den gelesenen Buchungen passen.
+  Betrag (`-3,33 €`), in der zweiten Wertstellung und Buchungstext, danach der Verwendungszweck. Der Buchungstext
+  ist geschrieben wie in der CSV; Mandat und Referenz nennt diese PDF nicht. Die Spalte „Notiz“ lässt sich nicht vom
+  Verwendungszweck unterscheiden und hängt an ihm. Die Zahl der `Transaktionen` im Kopf muss zu den gelesenen
+  Buchungen passen.
 - **Kontoauszug** aus der Postbox, monatlich fürs Girokonto. Anfangs- und Endsaldo sind `Alter Saldo` und `Neuer
   Saldo`, der Zeitraum ist der Monat aus dem Titel („Kontoauszug November 2026“); ohne Monat reicht er von der ersten
-  bis zur letzten Buchung. Der Buchungstext ist fett und steht vor dem Namen, er wird nicht gelesen. Die Zeilen
-  `Mandat:` und `Referenz:` gehören nicht zum Verwendungszweck, wie in der CSV. Name und Verwendungszweck
-  stimmen mit der CSV überein, mit denselben Leerzeichen. Weicht die Valuta vom Buchungsdatum ab, steht hinter dem
+  bis zur letzten Buchung. Der Buchungstext ist fett und steht vor dem Namen. Der Kontoauszug kürzt ihn teils ab;
+  bekannte Kürzel werden zur Schreibweise der CSV, damit Regeln für Kategorien in jedem Format greifen:
+  `Dauerauftrag/Terminueberw.` wird `Dauerauftrag / Terminueberweisung`, `Zins/Dividende WP` wird
+  `Zins / Dividende WP` (Tabelle `BUCHUNGSTEXTE` im Leser). Ein unbekannter Buchungstext bleibt, wie er dasteht;
+  taucht ein neues Kürzel auf, kommt es in die Tabelle. Die Zeilen `Mandat:` und `Referenz:` gehören nicht zum
+  Verwendungszweck, wie in der CSV, sondern werden `mandat` und `referenz`; die Referenz ist dieselbe wie in der
+  CSV. Name und Verwendungszweck stimmen mit der CSV überein, mit denselben Leerzeichen. Weicht die Valuta vom Buchungsdatum ab, steht hinter dem
   Betrag hochgestellt eine Fußnote (`-100,00¹`); PDFBox hängt sie ohne Lücke an. Das Auslesen trennt darum auch an
   einem Wechsel der Schriftgröße, und der Leser übergeht kleine Ziffern am rechten Rand der Betragsspalte.
 - In der Umsatzanzeige als PDF hängt die ING die Stücke von Name und Verwendungszweck ohne Leerzeichen aneinander,
@@ -139,6 +150,7 @@ die Tests machen daraus mit PDFBox echte PDFs.
   steht jede Zeile als ein Text ohne Lücken, die Grenzen der Stücke lassen sich nicht wiederfinden. Der Text bleibt,
   wie er dasteht. Derselbe Umsatz unterscheidet sich zwischen CSV, Kontoauszug und Umsatzanzeige als PDF also nur
   im Leerraum; wer vergleicht, etwa bei Dubletten, lässt den Leerraum weg.
+- Die IBAN der Gegenseite nennt kein Format der ING, `gegenIban` ist immer `null`.
 - Eine PDF mit Passwort ergibt `PASSWORT`, bevor feststeht, von welcher Bank sie ist.
 
 ### Bankleitzahlen aktualisieren

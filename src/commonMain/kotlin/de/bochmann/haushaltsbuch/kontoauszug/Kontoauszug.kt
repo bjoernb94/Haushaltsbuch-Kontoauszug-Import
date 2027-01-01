@@ -35,14 +35,24 @@ public data class Kontoauszug(
  * @property betrag Positiv für Einnahmen, negativ für Ausgaben.
  * @property name Name der Gegenseite (Empfänger oder Auftraggeber), wenn die Datei einen nennt.
  * @property verwendungszweck Verwendungszweck, mehrzeilige zu einer Zeile verbunden.
+ * @property buchungstext Art der Buchung, wie die Bank sie nennt, etwa „Lastschrift“ oder „Gehalt/Rente“. Für alle
+ *   Formate einer Bank in derselben Schreibweise, auch wo ein Format abkürzt.
+ * @property mandat Mandatsreferenz einer SEPA-Lastschrift.
+ * @property referenz Referenz der Buchung, etwa die Ende-zu-Ende-Referenz.
+ * @property gegenIban IBAN der Gegenseite ohne Leerzeichen, in Großbuchstaben.
  *
- * In [name] und [verwendungszweck] werden Steuerzeichen und Leerraum zu einem Leerzeichen, leer wird `null`.
+ * Was die Datei nicht nennt, ist `null`. In allen Texten werden Steuerzeichen und Leerraum zu einem Leerzeichen,
+ * leer wird `null`.
  */
 public data class Buchung(
 	val buchungsdatum: Datum,
 	val betrag: Betrag,
 	val name: String?,
 	val verwendungszweck: String?,
+	val buchungstext: String?,
+	val mandat: String?,
+	val referenz: String?,
+	val gegenIban: String?,
 )
 
 /** Zeitraum eines Kontoauszugs, beide Tage eingeschlossen. */
